@@ -47,6 +47,7 @@ export default function Booking() {
   const [courts, setCourts] = useState([])
   const [selectedIds, setSelectedIds] = useState([])
   const [multiCourtEnabled, setMultiCourtEnabled] = useState(false)
+  const [multiCourtChecking, setMultiCourtChecking] = useState(true)
   const selectedCourts = courts.filter((c) => selectedIds.includes(c.id))
   const [date, setDate] = useState(addDays(new Date(), 1))
   const [hour, setHour] = useState(null)
@@ -80,9 +81,25 @@ export default function Booking() {
         if (found) setSelectedIds([found.id])
       }
     })
-    api.get('/bookings/multi-court/capabilities').then((d) => setMultiCourtEnabled(d.enabled === true)).catch(() => {})
     refreshClosureStatus()
   }, [preselect])
+
+  const checkMultiCourtService = () => {
+    setMultiCourtChecking(true)
+    api.get('/bookings/multi-court/capabilities')
+      .then((d) => setMultiCourtEnabled(d?.enabled === true))
+      .catch(() => setMultiCourtEnabled(false))
+      .finally(() => setMultiCourtChecking(false))
+  }
+
+  useEffect(() => { checkMultiCourtService() }, [])
+
+  useEffect(() => {
+    if (multiCourtEnabled) return
+    const retry = setInterval(checkMultiCourtService, 15000)
+    window.addEventListener('focus', checkMultiCourtService)
+    return () => { clearInterval(retry); window.removeEventListener('focus', checkMultiCourtService) }
+  }, [multiCourtEnabled])
 
   // Re-check closure status whenever the tab regains focus, so a tab left open
   // doesn't keep showing stale availability after an admin closes dates elsewhere.
@@ -163,13 +180,14 @@ export default function Booking() {
     : (new Set(rates).size === 1 ? `₱${rates[0]}/hr` : `₱${Math.min(...rates)}–${Math.max(...rates)}/hr`)
 
   const toggleCourt = (id) => {
-    setSelectedIds((prev) => prev.includes(id) ? prev.filter((v) => v !== id) : multiCourtEnabled ? [...prev, id] : [id])
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id])
     setHour(null)
   }
 
   const handleProceed = () => {
     if (effectivelyClosed) return toast.error(closedBannerMessage || 'Bookings are temporarily closed')
     if (!selectedCourts.length) return toast.error('Please select at least one court')
+    if (selectedCourts.length > 1 && !multiCourtEnabled) return toast.error('Multi-court checkout is temporarily unavailable. Please retry the connection.')
     if (hour === null) return toast.error('Please select a time slot')
     if (!isAvail(hour)) return toast.error('That time is not available for all selected courts')
     if (!form.customerName.trim()) return toast.error('Please enter your name')
@@ -222,9 +240,9 @@ export default function Booking() {
               <div className="card p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-8 h-8 rounded-full bg-brand-pink text-white flex items-center justify-center font-bold text-sm">1</div>
-                  <h2 className="font-bold text-brand-navy text-xl">{multiCourtEnabled ? 'Select Courts' : 'Select Court'}</h2>
+                  <h2 className="font-bold text-brand-navy text-xl">Select Courts</h2>
                 </div>
-                {multiCourtEnabled && <p className="text-sm text-gray-500 mb-4">Select one or more courts for the same date and time.</p>}
+                <p className="text-sm text-gray-500 mb-4">Select one or more courts for the same date and time.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {courts.map((c) => (
                     <button key={c.id} aria-pressed={selectedIds.includes(c.id)} onClick={() => toggleCourt(c.id)}
@@ -252,6 +270,12 @@ export default function Booking() {
                     </button>
                   ))}
                 </div>
+                {selectedCourts.length > 1 && !multiCourtEnabled && (
+                  <div role="status" className="mt-4 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-sm">
+                    <p>{multiCourtChecking ? 'Checking multi-court checkout availability…' : 'Multi-court checkout is temporarily unavailable. Please retry the connection before paying.'}</p>
+                    {!multiCourtChecking && <button type="button" className="font-bold underline mt-2" onClick={checkMultiCourtService}>Retry connection</button>}
+                  </div>
+                )}
               </div>
 
               {/* Step 2 */}
@@ -435,7 +459,7 @@ export default function Booking() {
                 </div>
 
                 <button onClick={handleProceed}
-                  disabled={effectivelyClosed || !selectedCourts.length || hour === null || !isAvail(hour) || !form.customerName || !form.customerPhone || !agreedToPolicy}
+                  disabled={effectivelyClosed || !selectedCourts.length || (selectedCourts.length > 1 && !multiCourtEnabled) || hour === null || !isAvail(hour) || !form.customerName || !form.customerPhone || !agreedToPolicy}
                   className="w-full mt-6 bg-brand-pink hover:bg-brand-pink-dark disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-colors text-lg">
                   {effectivelyClosed ? 'Bookings Closed' : 'Proceed to Payment →'}
                 </button>

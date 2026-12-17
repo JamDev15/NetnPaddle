@@ -7,41 +7,55 @@ export function imgUrl(path) {
   return UPLOADS_BASE + path
 }
 
-function adminHeaders() {
-  const token = localStorage.getItem('adminToken')
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
+export function getAdminToken() {
+  try {
+    const token = localStorage.getItem('adminToken')
+    return token && token !== 'undefined' && token !== 'null' ? token : null
+  } catch {
+    return null
   }
 }
 
-async function handleResponse(res) {
-  if (res.status === 401) {
-    localStorage.removeItem('adminToken')
-    window.location.href = '/admin/login'
-    return
-  }
+export function clearAdminToken() {
+  try { localStorage.removeItem('adminToken') } catch {}
+}
+
+async function handleResponse(res, requestToken = null) {
   if (!res.ok) {
+    if (res.status === 401 && requestToken && getAdminToken() === requestToken) {
+      clearAdminToken()
+      window.location.replace('/admin/login')
+    }
     const err = await res.json().catch(() => ({ detail: 'Request failed' }))
-    throw new Error(err.detail || 'Request failed')
+    const message = typeof err.detail === 'string' ? err.detail : 'Request failed'
+    throw new Error(message)
   }
   return res.json()
 }
 
+function adminRequest(path, method, data) {
+  const token = getAdminToken()
+  if (!token) {
+    window.location.replace('/admin/login')
+    return Promise.reject(new Error('Please sign in again'))
+  }
+  return fetch(BASE + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+  }).then(res => handleResponse(res, token))
+}
+
 export const api = {
-  get: (path) => fetch(BASE + path).then(handleResponse),
+  get: (path) => fetch(BASE + path).then(res => handleResponse(res)),
   post: (path, data) =>
     fetch(BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
-    }).then(handleResponse),
-  adminGet: (path) =>
-    fetch(BASE + path, { headers: adminHeaders() }).then(handleResponse),
-  adminPost: (path, data) =>
-    fetch(BASE + path, { method: 'POST', headers: adminHeaders(), body: JSON.stringify(data) }).then(handleResponse),
-  adminPut: (path, data) =>
-    fetch(BASE + path, { method: 'PUT', headers: adminHeaders(), body: JSON.stringify(data) }).then(handleResponse),
-  adminDelete: (path) =>
-    fetch(BASE + path, { method: 'DELETE', headers: adminHeaders() }).then(handleResponse),
+    }).then(res => handleResponse(res)),
+  adminGet: (path) => adminRequest(path, 'GET'),
+  adminPost: (path, data) => adminRequest(path, 'POST', data),
+  adminPut: (path, data) => adminRequest(path, 'PUT', data),
+  adminDelete: (path) => adminRequest(path, 'DELETE'),
 }

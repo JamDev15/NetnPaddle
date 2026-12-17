@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
-import { api, imgUrl } from '../../utils/api'
+import { api, imgUrl, clearAdminToken } from '../../utils/api'
 
 const STATUS = {
   pending:      { label: 'Pending Payment', cls: 'badge-pending' },
@@ -75,12 +75,7 @@ export default function AdminDashboard() {
       const data = await api.adminGet('/bookings/')
       setBookings(data)
     } catch (err) {
-      if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
-        localStorage.removeItem('adminToken')
-        navigate('/admin/login')
-      } else {
-        toast.error('Failed to load bookings')
-      }
+      toast.error('Failed to load bookings. Please try refreshing.')
     } finally {
       setLoading(false)
     }
@@ -212,8 +207,8 @@ export default function AdminDashboard() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('adminToken')
-    navigate('/admin/login')
+    clearAdminToken()
+    navigate('/admin/login', { replace: true })
   }
 
   const updateStatus = async (id, status) => {
@@ -366,7 +361,7 @@ export default function AdminDashboard() {
         </nav>
 
         <div className="p-4 border-t border-white/10 space-y-1">
-          <a href="/" target="_blank" rel="noreferrer"
+          <a href="/#home" target="_blank" rel="noreferrer"
             className="flex items-center gap-2 text-white/50 hover:text-white text-sm py-2 px-3 rounded-lg hover:bg-white/10 transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
             View Website

@@ -242,33 +242,62 @@ export default function Booking() {
                   <div className="w-8 h-8 rounded-full bg-brand-pink text-white flex items-center justify-center font-bold text-sm">1</div>
                   <h2 className="font-bold text-brand-navy text-xl">Select Courts</h2>
                 </div>
-                <p className="text-sm text-gray-500 mb-4">Select one or more courts for the same date and time.</p>
+                <div className="mb-5 rounded-xl border border-brand-pink/30 bg-brand-pink-light/40 p-4">
+                  <div className="flex items-start gap-3">
+                    <svg aria-hidden="true" className="w-6 h-6 shrink-0 text-brand-pink mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="7" height="7" rx="2" />
+                      <rect x="14" y="3" width="7" height="7" rx="2" />
+                      <rect x="3" y="14" width="7" height="7" rx="2" />
+                      <path d="m14 17 2.5 2.5L21 15" />
+                    </svg>
+                    <div>
+                      <p className="font-bold text-brand-navy">You can select multiple courts!</p>
+                      <p className="text-sm text-gray-600 mt-1">Tap any court to select it, or tap again to remove it. All selected courts share the same date and time.</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-brand-pink/20">
+                    <p aria-live="polite" className="text-sm font-bold text-brand-navy">{selectedCourts.length} of {courts.length} courts selected</p>
+                    {courts.length > 0 && (
+                      <button type="button" onClick={() => {
+                        setSelectedIds(selectedCourts.length === courts.length ? [] : courts.map((c) => c.id))
+                        setHour(null)
+                      }} className="text-xs font-bold text-brand-pink-dark border border-brand-pink/40 bg-white hover:bg-brand-pink-light px-3 py-2 rounded-lg">
+                        {selectedCourts.length === courts.length ? 'Clear selection' : 'Select all courts'}
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {courts.map((c) => (
-                    <button key={c.id} aria-pressed={selectedIds.includes(c.id)} onClick={() => toggleCourt(c.id)}
-                      className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${selectedIds.includes(c.id) ? 'border-brand-pink shadow-lg scale-[1.02]' : 'border-gray-200 hover:border-brand-pink/50'}`}>
-                      <div className={`h-20 bg-gradient-to-r ${GRAD[c.id] || 'from-gray-400 to-gray-600'} flex items-center justify-center`}>
-                        <span className="text-white font-black text-3xl">{c.name}</span>
-                      </div>
-                      <div className="p-4 bg-white">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-bold text-brand-navy">{c.name}</p>
-                            <p className="text-gray-500 text-xs">{c.type}</p>
-                          </div>
-                          <p className="text-brand-pink font-black text-lg">₱{RATE_BEFORE_6PM}–{RATE_FROM_6PM}<span className="text-xs text-gray-400 font-normal">/hr</span></p>
+                  {courts.map((c) => {
+                    const selected = selectedIds.includes(c.id)
+                    return (
+                      <button type="button" key={c.id} aria-pressed={selected} aria-label={`${c.name}, ${selected ? 'selected; tap to remove' : 'tap to select'}`} onClick={() => toggleCourt(c.id)}
+                        className={`text-left rounded-2xl border-2 overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-pink/40 ${selected ? 'border-brand-pink ring-2 ring-brand-pink shadow-md' : 'border-gray-200 hover:border-brand-pink/60'}`}>
+                        <div className={`relative h-20 bg-gradient-to-r ${GRAD[c.id] || 'from-gray-400 to-gray-600'} flex items-center justify-center px-10`}>
+                          <span className="text-white font-black text-3xl">{c.name}</span>
+                          <span aria-hidden="true" className={`absolute top-3 right-3 w-7 h-7 rounded-md border-2 flex items-center justify-center shadow-sm ${selected ? 'bg-white border-white text-brand-pink' : 'bg-black/10 border-white text-white'}`}>
+                            {selected && <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>}
+                          </span>
                         </div>
-                        {selectedIds.includes(c.id) && (
-                          <div className="mt-2 flex items-center gap-1 text-brand-pink text-xs font-semibold">
-                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                            </svg>
-                            Selected
+                        <div className={`p-4 ${selected ? 'bg-brand-pink-light/30' : 'bg-white'}`}>
+                          <div className="flex flex-wrap justify-between items-start gap-2">
+                            <div>
+                              <p className="font-bold text-brand-navy">{c.name}</p>
+                              <p className="text-gray-500 text-xs">{c.type}</p>
+                            </div>
+                            <p className="text-brand-pink font-black text-lg">₱{RATE_BEFORE_6PM}–{RATE_FROM_6PM}<span className="text-xs text-gray-400 font-normal">/hr</span></p>
                           </div>
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                          <div className={`mt-3 rounded-lg py-2 px-3 flex items-center justify-center gap-2 text-sm font-bold ${selected ? 'bg-brand-pink-dark text-white' : 'border border-gray-200 bg-white text-brand-navy'}`}>
+                            {selected ? (
+                              <><svg aria-hidden="true" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg> Selected</>
+                            ) : (
+                              <><svg aria-hidden="true" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg> Select court</>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
                 {selectedCourts.length > 1 && !multiCourtEnabled && (
                   <div role="status" className="mt-4 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-sm">

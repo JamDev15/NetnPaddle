@@ -1164,8 +1164,8 @@ export default function AdminDashboard() {
               {/* Duration */}
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Duration</label>
-                <div className="flex gap-2">
-                  {[1, 2, 3, 4, 5].map((d) => (
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {[1, 2, 3, 4, 5, 6].map((d) => (
                     <button key={d} onClick={() => setRescheduleForm((f) => ({ ...f, duration: d, timeStart: '' }))}
                       className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-bold transition-all ${rescheduleForm.duration === d ? 'border-brand-pink bg-brand-pink text-white' : 'border-gray-200 text-gray-600 hover:border-brand-pink'}`}>
                       {d}h

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 import sys
@@ -102,7 +102,7 @@ class BookingCreate(BaseModel):
     courtName: str
     date: str
     timeStart: str
-    duration: int
+    duration: int = Field(ge=1, le=6)
     customerName: str
     customerPhone: str
     customerEmail: Optional[str] = ""
@@ -117,7 +117,7 @@ class BookingUpdate(BaseModel):
     notes: Optional[str] = None
     date: Optional[str] = None
     timeStart: Optional[str] = None
-    duration: Optional[int] = None
+    duration: Optional[int] = Field(default=None, ge=1, le=6)
     courtId: Optional[str] = None
     courtName: Optional[str] = None
 
@@ -151,6 +151,8 @@ def create_booking(body: BookingCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail=message)
 
     start_hour = int(body.timeStart.split(":")[0])
+    if start_hour < 0 or start_hour + body.duration > 24:
+        raise HTTPException(status_code=422, detail="Booking must end by midnight on the selected date.")
     wanted = set(start_hour + i for i in range(body.duration))
 
     for h in wanted:
@@ -213,6 +215,8 @@ def update_booking(booking_id: str, body: BookingUpdate, admin: bool = Depends(r
 
     if body.date or body.timeStart or body.duration or body.courtId:
         start_hour = int(new_time.split(":")[0])
+        if start_hour < 0 or start_hour + new_duration > 24:
+            raise HTTPException(status_code=422, detail="Booking must end by midnight on the selected date.")
         wanted = set(start_hour + i for i in range(new_duration))
         for other in db.query(Booking).filter(
             Booking.courtId == new_court,

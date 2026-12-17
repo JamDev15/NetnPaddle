@@ -8,7 +8,7 @@ import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { api } from '../utils/api'
 
-const DURATIONS = [1, 2, 3]
+const DURATIONS = [1, 2, 3, 4, 5, 6]
 const START_HOUR = 0
 const END_HOUR = 23
 
@@ -264,7 +264,7 @@ export default function Booking() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Duration</label>
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-3 gap-2">
                       {DURATIONS.map((d) => (
                         <button key={d} onClick={() => { setDuration(d); setHour(null) }}
                           className={`flex-1 py-3 rounded-xl border-2 text-sm font-semibold transition-all ${duration === d ? 'border-brand-pink bg-brand-pink text-white' : 'border-gray-200 text-gray-600 hover:border-brand-pink'}`}>

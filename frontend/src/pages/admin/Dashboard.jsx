@@ -330,11 +330,11 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
+    <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-100 overflow-hidden">
       {/* Sidebar */}
-      <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 bg-brand-navy flex flex-col transition-transform duration-300`}
+      <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] shrink-0 bg-brand-navy flex flex-col overflow-y-auto transition-transform duration-300`}
         style={{ background: 'linear-gradient(160deg, #0f1c30 0%, #1B2A4A 100%)' }}>
-        <div className="p-6 border-b border-white/10">
+        <div className="p-4 sm:p-6 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <img src="/logo.jpg" alt="logo" className="w-10 h-10 rounded-full object-cover" onError={(e) => { e.target.style.display='none' }} />
             <div>
@@ -344,7 +344,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-1">
           {navItems.map((item) => (
             <button key={item.id} onClick={() => { setSection(item.id); setSidebarOpen(false) }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
@@ -360,7 +360,7 @@ export default function AdminDashboard() {
           ))}
         </nav>
 
-        <div className="p-4 border-t border-white/10 space-y-1">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10 space-y-1 shrink-0">
           <a href="/#home" target="_blank" rel="noreferrer"
             className="flex items-center gap-2 text-white/50 hover:text-white text-sm py-2 px-3 rounded-lg hover:bg-white/10 transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
@@ -376,21 +376,21 @@ export default function AdminDashboard() {
 
       {sidebarOpen && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-gray-500">
+        <header className="bg-white border-b border-gray-200 px-3 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} aria-label="Open admin navigation" aria-expanded={sidebarOpen} className="lg:hidden text-gray-500 p-2 shrink-0">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <div>
-              <h1 className="font-black text-brand-navy text-xl">
+              <h1 className="font-black text-brand-navy text-lg sm:text-xl">
                 {section === 'dashboard' ? 'Overview' : section === 'pending' ? 'Pending Approvals' : section === 'today' ? "Today's Schedule" : section === 'schedule' ? 'Full Schedule' : section === 'deleted' ? 'Deleted Bookings' : section === 'closures' ? 'Closed Dates' : 'All Bookings'}
               </h1>
               <p className="text-gray-400 text-xs">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3 max-w-full">
             {stats.pending > 0 && (
               <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1.5 rounded-full animate-pulse">
                 {stats.pending} need review
@@ -400,13 +400,13 @@ export default function AdminDashboard() {
               onClick={() => { if (bookingsOpen) { setCloseMessageDraft(closedMessage); setCloseModalOpen(true) } else { openPlay() } }}
               disabled={togglingPlay}
               title={bookingsOpen ? 'Close play — stop all new bookings' : 'Reopen play — allow bookings again'}
-              className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full transition-colors disabled:opacity-50 ${
+              className={`flex items-center gap-2 text-xs font-bold px-3 py-2.5 sm:py-1.5 rounded-full transition-colors disabled:opacity-50 ${
                 bookingsOpen ? 'bg-green-100 text-green-700 hover:bg-red-100 hover:text-red-700' : 'bg-red-100 text-red-700 hover:bg-green-100 hover:text-green-700'
               }`}>
               <span className={`w-2 h-2 rounded-full ${bookingsOpen ? 'bg-green-500' : 'bg-red-500'}`} />
               {bookingsOpen ? 'Play Open' : 'Play Closed'}
             </button>
-            <button onClick={fetchBookings} className="p-2 text-gray-400 hover:text-brand-pink hover:bg-pink-50 rounded-xl transition-colors" title="Refresh">
+            <button onClick={fetchBookings} className="p-3 sm:p-2 text-gray-400 hover:text-brand-pink hover:bg-pink-50 rounded-xl transition-colors" title="Refresh">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             </button>
           </div>
@@ -418,13 +418,13 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] [overscroll-behavior-y:contain]">
 
           {/* ── DASHBOARD OVERVIEW ── */}
           {section === 'dashboard' && (
             <div className="space-y-6">
               {/* Stat cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
                 {[
                   { label: 'Total Bookings', value: stats.total, color: 'bg-brand-navy', icon: (
                     <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
@@ -439,10 +439,10 @@ export default function AdminDashboard() {
                     <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   )},
                 ].map((s) => (
-                  <div key={s.label} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4">
-                    <div className={`w-12 h-12 ${s.color} rounded-2xl flex items-center justify-center shrink-0`}>{s.icon}</div>
+                  <div key={s.label} className="bg-white rounded-2xl p-3 sm:p-5 shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 min-w-0">
+                    <div className={`w-9 h-9 sm:w-12 sm:h-12 ${s.color} rounded-2xl flex items-center justify-center shrink-0`}>{s.icon}</div>
                     <div>
-                      <p className="text-2xl font-black text-brand-navy">{s.value}</p>
+                      <p className="text-lg sm:text-2xl font-black text-brand-navy break-words [overflow-wrap:anywhere]">{s.value}</p>
                       <p className="text-xs text-gray-500 font-medium">{s.label}</p>
                     </div>
                   </div>
@@ -452,13 +452,13 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Recent bookings */}
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                  <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                  <div className="px-3 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
                     <h2 className="font-bold text-brand-navy">Recent Bookings</h2>
                     <button onClick={() => setSection('bookings')} className="text-brand-pink text-xs font-semibold hover:underline">View all →</button>
                   </div>
                   <div className="divide-y divide-gray-50">
                     {bookings.slice(0, 5).map((b) => (
-                      <div key={b.id} className="px-6 py-3 flex items-center gap-3 hover:bg-gray-50 cursor-pointer" onClick={() => setSelected(b)}>
+                      <div key={b.id} className="px-3 sm:px-6 py-3 flex items-center gap-2 sm:gap-3 hover:bg-gray-50 cursor-pointer" onClick={() => setSelected(b)}>
                         <div className="w-9 h-9 rounded-full bg-brand-pink/10 flex items-center justify-center text-brand-pink font-black text-sm shrink-0">
                           {b.customerName?.[0]?.toUpperCase()}
                         </div>
@@ -477,18 +477,18 @@ export default function AdminDashboard() {
 
                 {/* Pending actions */}
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                  <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                  <div className="px-3 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
                     <h2 className="font-bold text-brand-navy">Needs Your Action</h2>
                     <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-2 py-1 rounded-full">{stats.pending}</span>
                   </div>
                   <div className="divide-y divide-gray-50">
                     {pendingBookings.slice(0, 5).map((b) => (
-                      <div key={b.id} className="px-6 py-3 flex items-center gap-3">
+                      <div key={b.id} className="px-3 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-brand-navy text-sm truncate">{b.customerName}</p>
                           <p className="text-gray-400 text-xs">{b.referenceNumber} · ₱{b.totalAmount?.toLocaleString()}</p>
                         </div>
-                        <div className="flex gap-1.5">
+                        <div className="flex flex-wrap gap-1.5">
                           <button onClick={() => updateStatus(b.id, 'confirmed')} disabled={updating}
                             className="text-xs bg-green-100 hover:bg-green-500 hover:text-white text-green-700 font-semibold px-3 py-1.5 rounded-lg transition-colors">
                             Confirm
@@ -509,14 +509,14 @@ export default function AdminDashboard() {
 
               {/* Booking Calendar */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div className="px-3 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
                   <h2 className="font-bold text-brand-navy">Booking Calendar</h2>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setCalMonth(m => new Date(m.getFullYear(), m.getMonth() - 1))}
                       className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                     </button>
-                    <span className="font-bold text-brand-navy text-sm w-32 text-center">{format(calMonth, 'MMMM yyyy')}</span>
+                    <span className="font-bold text-brand-navy text-sm w-28 sm:w-32 text-center">{format(calMonth, 'MMMM yyyy')}</span>
                     <button onClick={() => setCalMonth(m => new Date(m.getFullYear(), m.getMonth() + 1))}
                       className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -585,8 +585,8 @@ export default function AdminDashboard() {
             <div className="space-y-4">
               <div className="bg-white rounded-2xl p-4 flex flex-col sm:flex-row gap-3 shadow-sm border border-gray-100">
                 <input value={search} onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name, reference, phone..." className="input-field flex-1 text-sm" />
-                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="input-field text-sm sm:w-48">
+                  placeholder="Search by name, reference, phone..." className="input-field min-w-0 flex-1 text-base sm:text-sm" />
+                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="input-field min-w-0 text-base sm:text-sm sm:w-48">
                   <option value="all">All Status</option>
                   <option value="pending">Pending Payment</option>
                   <option value="confirmed">Confirmed</option>
@@ -608,58 +608,58 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-gray-50 text-gray-500 uppercase text-xs">
+                    <table role="table" className="block lg:table w-full lg:min-w-[880px] text-sm">
+                      <thead className="hidden lg:table-header-group bg-gray-50 text-gray-500 uppercase text-xs">
                         <tr>
                           {['Reference', 'Customer', 'Court', 'Date & Time', 'Amount', 'Proof', 'Status', 'Actions'].map((h) => (
                             <th key={h} className="text-left py-3 px-4 font-semibold">{h}</th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                      <tbody role="rowgroup" className="block lg:table-row-group divide-y divide-gray-100">
                         {filtered.map((b) => (
-                          <tr key={b.id} className="hover:bg-gray-50 transition-colors">
-                            <td className="py-3 px-4">
+                          <tr role="row" key={b.id} className="grid grid-cols-2 gap-2 p-3 lg:p-0 lg:table-row hover:bg-gray-50 transition-colors">
+                            <td role="cell" data-label="Reference" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">
                               <button onClick={() => setSelected(b)} className="text-brand-pink font-mono font-semibold hover:underline text-xs">{b.referenceNumber}</button>
                             </td>
-                            <td className="py-3 px-4">
-                              <p className="font-semibold text-brand-navy">{b.customerName}</p>
+                            <td role="cell" data-label="Customer" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">
+                              <p className="font-semibold text-brand-navy break-words [overflow-wrap:anywhere]">{b.customerName}</p>
                               <p className="text-gray-400 text-xs">{b.customerPhone}</p>
                             </td>
-                            <td className="py-3 px-4 text-gray-600 font-medium">{b.courtName?.split('—')[0].trim()}</td>
-                            <td className="py-3 px-4">
+                            <td role="cell" data-label="Court" className="p-1 lg:py-3 lg:px-4 text-gray-600 font-medium min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">{b.courtName?.split('—')[0].trim()}</td>
+                            <td role="cell" data-label="Date &amp; Time" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">
                               <p className="font-semibold text-brand-navy">{b.date ? format(new Date(b.date + 'T00:00:00'), 'MMM d, yyyy') : ''}</p>
                               <p className="text-gray-400 text-xs">{fmtTime(b.timeStart)} – {fmtTime(b.timeEnd)}</p>
                             </td>
-                            <td className="py-3 px-4 font-black text-brand-navy">₱{b.totalAmount?.toLocaleString()}</td>
-                            <td className="py-3 px-4">
+                            <td role="cell" data-label="Amount" className="p-1 lg:py-3 lg:px-4 font-black text-brand-navy min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">₱{b.totalAmount?.toLocaleString()}</td>
+                            <td role="cell" data-label="Proof" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden">
                               {imgUrl(b.screenshotPath) ? (
                                 <a href={imgUrl(b.screenshotPath)} target="_blank" rel="noopener noreferrer">
                                   <img src={imgUrl(b.screenshotPath)} alt="proof" className="w-10 h-10 object-cover rounded-lg border border-gray-200 hover:scale-110 transition-transform cursor-zoom-in" />
                                 </a>
                               ) : <span className="text-gray-300 text-xs">—</span>}
                             </td>
-                            <td className="py-3 px-4"><StatusBadge status={b.status} /></td>
-                            <td className="py-3 px-4">
+                            <td role="cell" data-label="Status" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden"><StatusBadge status={b.status} /></td>
+                            <td role="cell" data-label="Actions" className="p-1 lg:py-3 lg:px-4 min-w-0 break-words [overflow-wrap:anywhere] before:block before:content-[attr(data-label)] before:text-[10px] before:font-semibold before:text-gray-400 before:uppercase before:mb-1 lg:before:hidden col-span-2">
                               <div className="flex gap-1 flex-wrap">
                                 {['pending', 'pending_cash'].includes(b.status) && (
                                   <button onClick={() => updateStatus(b.id, 'confirmed')} disabled={updating}
-                                    className="text-xs bg-green-100 hover:bg-green-200 text-green-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors">Confirm</button>
+                                    className="text-xs bg-green-100 hover:bg-green-200 text-green-700 font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">Confirm</button>
                                 )}
                                 {b.status === 'confirmed' && (
                                   <button onClick={() => updateStatus(b.id, 'completed')} disabled={updating}
-                                    className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors">Complete</button>
+                                    className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">Complete</button>
                                 )}
                                 {!['cancelled', 'completed'].includes(b.status) && (
                                   <button onClick={() => cancelBooking(b.id)} disabled={updating}
-                                    className="text-xs bg-red-100 hover:bg-red-200 text-red-600 font-semibold px-2.5 py-1.5 rounded-lg transition-colors">Cancel</button>
+                                    className="text-xs bg-red-100 hover:bg-red-200 text-red-600 font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">Cancel</button>
                                 )}
                                 <button onClick={() => setSelected(b)}
-                                  className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-2.5 py-1.5 rounded-lg transition-colors">View</button>
+                                  className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">View</button>
                                 <button onClick={() => openReschedule(b)} disabled={updating}
-                                  className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold px-2.5 py-1.5 rounded-lg transition-colors">Reschedule</button>
+                                  className="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">Reschedule</button>
                                 <button onClick={() => cancelBooking(b.id)} disabled={updating} title="Move to Deleted Bookings"
-                                  className="text-xs bg-red-500 hover:bg-red-700 text-white font-semibold px-2.5 py-1.5 rounded-lg transition-colors">
+                                  className="text-xs bg-red-500 hover:bg-red-700 text-white font-semibold px-3 py-2.5 lg:px-2.5 lg:py-1.5 rounded-lg transition-colors">
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                 </button>
                               </div>
@@ -697,30 +697,30 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {pendingBookings.map((b) => (
                     <div key={b.id} className="bg-white rounded-2xl shadow-sm border-2 border-yellow-200 overflow-hidden">
-                      <div className="bg-yellow-50 px-5 py-3 flex items-center justify-between border-b border-yellow-100">
+                      <div className="bg-yellow-50 px-3 sm:px-5 py-3 flex flex-wrap gap-2 items-center justify-between border-b border-yellow-100">
                         <span className="font-mono text-xs font-bold text-yellow-800 break-all mr-2">{b.referenceNumber}</span>
                         <StatusBadge status={b.status} />
                       </div>
-                      <div className="p-5">
+                      <div className="p-3 sm:p-5">
                         <div className="flex items-center gap-3 mb-4">
                           <div className="w-10 h-10 rounded-full bg-brand-pink/10 flex items-center justify-center text-brand-pink font-black shrink-0">
                             {b.customerName?.[0]?.toUpperCase()}
                           </div>
                           <div>
-                            <p className="font-bold text-brand-navy">{b.customerName}</p>
+                            <p className="font-bold text-brand-navy break-words [overflow-wrap:anywhere]">{b.customerName}</p>
                             <p className="text-gray-400 text-xs">{b.customerPhone}</p>
                           </div>
                         </div>
                         <div className="space-y-1.5 text-sm mb-4">
-                          <div className="flex justify-between">
+                          <div className="flex justify-between flex-wrap gap-x-2">
                             <span className="text-gray-400">Court</span>
                             <span className="font-semibold text-brand-navy">{b.courtName?.split('—')[0].trim()}</span>
                           </div>
-                          <div className="flex justify-between">
+                          <div className="flex justify-between flex-wrap gap-x-2">
                             <span className="text-gray-400">Date</span>
                             <span className="font-semibold text-brand-navy">{b.date ? format(new Date(b.date + 'T00:00:00'), 'MMM d, yyyy') : ''}</span>
                           </div>
-                          <div className="flex justify-between">
+                          <div className="flex justify-between flex-wrap gap-x-2">
                             <span className="text-gray-400">Time</span>
                             <span className="font-semibold text-brand-navy">{fmtTime(b.timeStart)} – {fmtTime(b.timeEnd)}</span>
                           </div>
@@ -801,29 +801,29 @@ export default function AdminDashboard() {
               ) : (
                 <div className="space-y-3">
                   {todayBookings.map((b) => (
-                    <div key={b.id} className={`bg-white rounded-2xl shadow-sm border-l-4 overflow-hidden flex ${
+                    <div key={b.id} className={`bg-white rounded-2xl shadow-sm border-l-4 overflow-hidden flex flex-col sm:flex-row ${
                       b.status === 'confirmed' ? 'border-green-400' :
                       b.status === 'completed' ? 'border-blue-400' :
                       b.status === 'cancelled' ? 'border-gray-300' : 'border-yellow-400'
                     }`}>
-                      <div className="flex flex-col items-center justify-center px-5 py-4 bg-gray-50 border-r border-gray-100 min-w-[90px] text-center">
+                      <div className="flex flex-wrap flex-row sm:flex-col items-center justify-center gap-2 px-3 sm:px-5 py-3 sm:py-4 bg-gray-50 border-b sm:border-b-0 sm:border-r border-gray-100 sm:min-w-[90px] text-center">
                         <p className="text-brand-pink font-black text-base">{fmtTime(b.timeStart)}</p>
                         <p className="text-gray-400 text-xs my-0.5">to</p>
                         <p className="text-brand-navy font-bold text-sm">{fmtTime(b.timeEnd)}</p>
                         <p className="text-gray-400 text-xs mt-1">{b.duration}hr{b.duration > 1 ? 's' : ''}</p>
                       </div>
-                      <div className="flex-1 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div className="flex-1 min-w-0 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <p className="font-bold text-brand-navy">{b.customerName}</p>
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
+                            <p className="font-bold text-brand-navy break-words [overflow-wrap:anywhere]">{b.customerName}</p>
                             <StatusBadge status={b.status} />
                           </div>
                           <p className="text-gray-500 text-sm">{b.courtName?.split('—')[0].trim()} · {b.customerPhone}</p>
                           <p className="text-xs text-gray-400 font-mono mt-0.5">{b.referenceNumber}</p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                           <p className="font-black text-brand-navy text-lg">₱{b.totalAmount?.toLocaleString()}</p>
-                          <div className="flex gap-1.5">
+                          <div className="flex flex-wrap gap-1.5">
                             {['pending', 'pending_cash'].includes(b.status) && (
                               <button onClick={() => updateStatus(b.id, 'confirmed')} disabled={updating}
                                 className="text-xs bg-green-100 hover:bg-green-500 hover:text-white text-green-700 font-bold px-3 py-2 rounded-xl transition-colors">Confirm</button>
@@ -864,26 +864,27 @@ export default function AdminDashboard() {
                 </button>
                 <button onClick={() => setScheduleDate(today)}
                   className="text-xs font-bold text-brand-pink hover:underline">Today</button>
-                <div className="ml-auto flex items-center gap-4 text-xs text-gray-500">
+                <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-3 text-xs text-gray-500">
                   <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-red-100 border border-red-200 inline-block" /> Booked</span>
                   <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-green-100 border border-green-200 inline-block" /> Available</span>
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+                <p className="lg:hidden text-xs text-gray-500 px-3 py-2">Swipe horizontally to see all courts.</p>
                 <table className="w-full text-sm border-separate border-spacing-0">
                   <thead>
                     <tr>
-                      <th className="bg-brand-navy text-white text-xs font-bold py-2.5 px-3 text-left sticky left-0">Time</th>
+                      <th className="bg-brand-navy text-white text-xs font-bold py-2.5 px-3 text-left sticky left-0 z-10">Time</th>
                       {courts.map((c) => (
-                        <th key={c.id} className="bg-brand-navy text-white text-xs font-bold py-2.5 px-3 text-center min-w-[140px]">{c.name}</th>
+                        <th key={c.id} className="bg-brand-navy text-white text-xs font-bold py-2.5 px-3 text-center min-w-[104px] sm:min-w-[140px]">{c.name}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {Array.from({ length: SCHEDULE_END_HOUR - SCHEDULE_START_HOUR + 1 }, (_, i) => SCHEDULE_START_HOUR + i).map((h) => (
                       <tr key={h} className="border-t border-gray-100">
-                        <td className="bg-brand-navy/90 text-white text-xs font-semibold py-2.5 px-3 whitespace-nowrap sticky left-0">{timeLabel(h)} – {timeLabel(h + 1)}</td>
+                        <td className="bg-brand-navy text-white text-xs font-semibold py-2.5 px-2 sm:px-3 whitespace-nowrap sticky left-0 z-10">{timeLabel(h)} – {timeLabel(h + 1)}</td>
                         {courts.map((c) => {
                           const b = scheduleBookingAt(c.id, h)
                           return (
@@ -935,16 +936,16 @@ export default function AdminDashboard() {
                     </div>
                     <div className="divide-y divide-gray-50">
                       {deletedBookings.map(b => (
-                        <div key={b.id} className="px-6 py-4 flex items-center gap-4 hover:bg-gray-50">
+                        <div key={b.id} className="px-3 sm:px-6 py-4 flex flex-wrap items-center gap-2 sm:gap-4 hover:bg-gray-50">
                           <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-400 font-black text-sm shrink-0">
                             {b.customerName?.[0]?.toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-brand-navy">{b.customerName}</p>
+                            <p className="font-semibold text-brand-navy break-words [overflow-wrap:anywhere]">{b.customerName}</p>
                             <p className="text-gray-400 text-xs">{b.referenceNumber} · {b.courtName?.split('—')[0].trim()}</p>
                             <p className="text-gray-400 text-xs">{b.date ? format(new Date(b.date + 'T00:00:00'), 'MMM d, yyyy') : ''} · {fmtTime(b.timeStart)} – {fmtTime(b.timeEnd)}</p>
                           </div>
-                          <div className="text-right shrink-0">
+                          <div className="text-left sm:text-right shrink-0">
                             <p className="font-black text-brand-navy">₱{b.totalAmount?.toLocaleString()}</p>
                             <p className="text-xs text-gray-400">{b.customerPhone}</p>
                           </div>
@@ -964,7 +965,7 @@ export default function AdminDashboard() {
           {/* ── CLOSED DATES ── */}
           {section === 'closures' && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-6">
                 <h2 className="font-bold text-brand-navy mb-1">Close Dates</h2>
                 <p className="text-gray-400 text-sm mb-5">Block a date range so customers can't book during it — pick a specific court, or leave it on "All Courts" to close everything.</p>
                 <div className="mb-4">
@@ -982,26 +983,26 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Start Date</label>
                     <input type="date" value={newClosure.startDate}
                       min={format(new Date(), 'yyyy-MM-dd')}
                       onChange={(e) => setNewClosure((f) => ({ ...f, startDate: e.target.value }))}
-                      className="input-field w-full" />
+                      className="input-field w-full min-w-0 max-w-full text-base sm:text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">End Date</label>
                     <input type="date" value={newClosure.endDate}
                       min={newClosure.startDate || format(new Date(), 'yyyy-MM-dd')}
                       onChange={(e) => setNewClosure((f) => ({ ...f, endDate: e.target.value }))}
-                      className="input-field w-full" />
+                      className="input-field w-full min-w-0 max-w-full text-base sm:text-sm" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Reason (optional)</label>
                     <input type="text" value={newClosure.reason} placeholder="e.g. Private event"
                       onChange={(e) => setNewClosure((f) => ({ ...f, reason: e.target.value }))}
-                      className="input-field w-full" />
+                      className="input-field w-full min-w-0 max-w-full text-base sm:text-sm" />
                   </div>
                 </div>
 
@@ -1019,7 +1020,7 @@ export default function AdminDashboard() {
                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">From</label>
                       <select value={closureHours.startTime}
                         onChange={(e) => setClosureHours((f) => ({ ...f, startTime: e.target.value }))}
-                        className="input-field w-full">
+                        className="input-field w-full min-w-0 max-w-full text-base sm:text-sm">
                         <option value="">Select time</option>
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={`${String(h).padStart(2, '0')}:00`}>{timeLabel(h)}</option>
@@ -1030,7 +1031,7 @@ export default function AdminDashboard() {
                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">To</label>
                       <select value={closureHours.endTime}
                         onChange={(e) => setClosureHours((f) => ({ ...f, endTime: e.target.value }))}
-                        className="input-field w-full">
+                        className="input-field w-full min-w-0 max-w-full text-base sm:text-sm">
                         <option value="">Select time</option>
                         {Array.from({ length: 24 }, (_, h) => (
                           <option key={h} value={`${String(h).padStart(2, '0')}:00`}>{timeLabel(h)}</option>
@@ -1041,7 +1042,7 @@ export default function AdminDashboard() {
                 )}
 
                 <button onClick={addClosure} disabled={savingClosure}
-                  className="mt-5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3 px-6 rounded-xl text-sm transition-colors">
+                  className="mt-5 w-full sm:w-auto bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-3 px-6 rounded-xl text-sm transition-colors">
                   {savingClosure ? 'Closing…' : 'Close These Dates'}
                 </button>
               </div>
@@ -1055,7 +1056,7 @@ export default function AdminDashboard() {
                 ) : (
                   <div className="divide-y divide-gray-50">
                     {closedPeriods.map((p) => (
-                      <div key={p.id} className="px-6 py-4 flex items-center gap-4">
+                      <div key={p.id} className="px-3 sm:px-6 py-4 flex flex-wrap items-center gap-2 sm:gap-4">
                         <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-500 shrink-0">
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                         </div>
@@ -1092,9 +1093,9 @@ export default function AdminDashboard() {
 
       {/* Close Play Modal */}
       {closeModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setCloseModalOpen(false)}>
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))]" onClick={() => setCloseModalOpen(false)}>
+          <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-md shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[88dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 sm:p-6">
               <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-4">
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
               </div>
@@ -1123,22 +1124,22 @@ export default function AdminDashboard() {
 
       {/* Reschedule Modal */}
       {rescheduleModal && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setRescheduleModal(null)}>
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="hero-gradient p-6">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))]" onClick={() => setRescheduleModal(null)}>
+          <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[88dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
+            <div className="hero-gradient p-4 sm:p-6">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-white/60 text-xs mb-1">Rescheduling</p>
                   <p className="text-xl font-black text-white">{rescheduleModal.customerName}</p>
                   <p className="text-brand-lime text-sm font-mono mt-0.5">{rescheduleModal.referenceNumber}</p>
                 </div>
-                <button onClick={() => setRescheduleModal(null)} className="text-white/60 hover:text-white p-1">
+                <button onClick={() => setRescheduleModal(null)} className="text-white/60 hover:text-white p-2 shrink-0">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               {/* Court */}
               <div>
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Court</label>
@@ -1158,7 +1159,7 @@ export default function AdminDashboard() {
                 <input type="date" value={rescheduleForm.date}
                   min={format(new Date(), 'yyyy-MM-dd')}
                   onChange={(e) => setRescheduleForm((f) => ({ ...f, date: e.target.value, timeStart: '' }))}
-                  className="input-field w-full" />
+                  className="input-field w-full min-w-0 max-w-full text-base sm:text-sm" />
               </div>
 
               {/* Duration */}
@@ -1178,7 +1179,7 @@ export default function AdminDashboard() {
               {rescheduleForm.courtId && rescheduleForm.date ? (
                 <div>
                   <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Start Time</label>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {Array.from({ length: 17 }, (_, i) => i + 6).map((h) => {
                       const avail = slotAvailable(h)
                       const sel = rescheduleForm.timeStart === `${String(h).padStart(2, '0')}:00`
@@ -1224,28 +1225,28 @@ export default function AdminDashboard() {
 
       {/* Detail Modal */}
       {selected && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="hero-gradient p-6">
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))]" onClick={() => setSelected(null)}>
+          <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[88dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
+            <div className="hero-gradient p-4 sm:p-6">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-white/60 text-xs mb-1">Booking Reference</p>
                   <p className="text-2xl font-black text-brand-pink break-all">{selected.referenceNumber}</p>
                 </div>
-                <button onClick={() => setSelected(null)} className="text-white/60 hover:text-white p-1">
+                <button onClick={() => setSelected(null)} className="text-white/60 hover:text-white p-2 shrink-0">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
               <div className="mt-3"><StatusBadge status={selected.status} /></div>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               <div>
                 <h4 className="font-bold text-gray-400 text-xs uppercase tracking-widest mb-3">Customer</h4>
                 {[['Name', selected.customerName], ['Phone', selected.customerPhone], ['Email', selected.customerEmail || '—']].map(([l, v]) => (
                   <div key={l} className="flex gap-3 mb-2">
                     <span className="text-gray-400 text-sm w-16 shrink-0">{l}</span>
-                    <span className="font-semibold text-brand-navy text-sm">{v}</span>
+                    <span className="font-semibold text-brand-navy text-sm min-w-0 break-words [overflow-wrap:anywhere]">{v}</span>
                   </div>
                 ))}
               </div>
@@ -1261,7 +1262,7 @@ export default function AdminDashboard() {
                 ].map(([l, v]) => (
                   <div key={l} className="flex gap-3 mb-2">
                     <span className="text-gray-400 text-sm w-20 shrink-0">{l}</span>
-                    <span className="font-semibold text-brand-navy text-sm">{v}</span>
+                    <span className="font-semibold text-brand-navy text-sm min-w-0 break-words [overflow-wrap:anywhere]">{v}</span>
                   </div>
                 ))}
               </div>
@@ -1276,7 +1277,7 @@ export default function AdminDashboard() {
                 ].map(([l, v]) => (
                   <div key={l} className="flex gap-3 mb-2">
                     <span className="text-gray-400 text-sm w-20 shrink-0">{l}</span>
-                    <span className="font-semibold text-brand-navy text-sm">{v}</span>
+                    <span className="font-semibold text-brand-navy text-sm min-w-0 break-words [overflow-wrap:anywhere]">{v}</span>
                   </div>
                 ))}
               </div>
@@ -1298,7 +1299,7 @@ export default function AdminDashboard() {
               {selected.notes && (
                 <div className="border-t pt-4">
                   <h4 className="font-bold text-gray-400 text-xs uppercase tracking-widest mb-2">Notes</h4>
-                  <p className="text-sm text-gray-600 bg-gray-50 rounded-xl p-3">{selected.notes}</p>
+                  <p className="text-sm text-gray-600 bg-gray-50 rounded-xl p-3 break-words [overflow-wrap:anywhere]">{selected.notes}</p>
                 </div>
               )}
 

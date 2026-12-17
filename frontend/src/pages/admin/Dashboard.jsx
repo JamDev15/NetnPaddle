@@ -703,7 +703,7 @@ export default function AdminDashboard() {
                   {pendingBookings.map((b) => (
                     <div key={b.id} className="bg-white rounded-2xl shadow-sm border-2 border-yellow-200 overflow-hidden">
                       <div className="bg-yellow-50 px-5 py-3 flex items-center justify-between border-b border-yellow-100">
-                        <span className="font-mono text-xs font-bold text-yellow-800">{b.referenceNumber}</span>
+                        <span className="font-mono text-xs font-bold text-yellow-800 break-all mr-2">{b.referenceNumber}</span>
                         <StatusBadge status={b.status} />
                       </div>
                       <div className="p-5">
@@ -735,6 +735,11 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
+                        {b.referenceNumber?.startsWith('NNP-M-') && (
+                          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3 break-words">
+                            {b.notes?.split('\n')[0] || 'Shared payment for multiple court reservations. Verify the combined transfer once.'}
+                          </p>
+                        )}
                         {imgUrl(b.screenshotPath) ? (
                           <a href={imgUrl(b.screenshotPath)} target="_blank" rel="noopener noreferrer">
                             <img src={imgUrl(b.screenshotPath)} alt="Payment proof"
@@ -1230,7 +1235,7 @@ export default function AdminDashboard() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-white/60 text-xs mb-1">Booking Reference</p>
-                  <p className="text-2xl font-black text-brand-pink">{selected.referenceNumber}</p>
+                  <p className="text-2xl font-black text-brand-pink break-all">{selected.referenceNumber}</p>
                 </div>
                 <button onClick={() => setSelected(null)} className="text-white/60 hover:text-white p-1">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -1268,6 +1273,7 @@ export default function AdminDashboard() {
 
               <div className="border-t pt-4">
                 <h4 className="font-bold text-gray-400 text-xs uppercase tracking-widest mb-3">Payment</h4>
+                {selected.referenceNumber?.startsWith('NNP-M-') && <p className="text-xs text-amber-800 bg-amber-50 rounded-lg p-2 mb-3 break-words">{selected.notes?.split('\n')[0]}</p>}
                 {[
                   ['Method', 'GoTyme Bank InstaPay'],
                   ...(selected.gcashReference ? [['Reference', selected.gcashReference]] : []),

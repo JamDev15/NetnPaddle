@@ -34,6 +34,9 @@ export default function Payment() {
   const [preview, setPreview] = useState(null)
   const [confirmed, setConfirmed] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [submissionError, setSubmissionError] = useState('')
+  const [multiCheck, setMultiCheck] = useState({ ready: false, error: '', alreadySubmitted: false })
+  const isMulti = (booking?.courtIds?.length || 0) > 1
 
   const isImageFile = (file) => {
     if (file.type.startsWith('image/')) return true
@@ -79,32 +82,52 @@ export default function Payment() {
     setBooking(JSON.parse(data))
   }, [navigate])
 
+  useEffect(() => {
+    if (!isMulti || !booking) return
+    let active = true
+    api.post('/bookings/multi-court/check', booking).then((result) => {
+      if (!active) return
+      if (result.totalAmount !== booking.totalAmount) {
+        setMultiCheck({ ready: false, error: 'The booking price changed. Please select courts again.', alreadySubmitted: false })
+      } else {
+        setMultiCheck({ ready: true, error: '', alreadySubmitted: result.alreadySubmitted === true })
+      }
+    }).catch((err) => {
+      if (active) setMultiCheck({ ready: false, error: err.message || 'Unable to verify court availability.', alreadySubmitted: false })
+    })
+    return () => { active = false }
+  }, [booking, isMulti])
+
   const handleSubmit = async () => {
+    if (isMulti && !multiCheck.ready) return toast.error('Please verify all courts before payment')
     const refErr = validateRef(gcashRef)
     if (refErr) { setRefError(refErr); return toast.error(refErr) }
     if (!screenshot) return toast.error('Please upload your payment screenshot')
     if (!confirmed) return toast.error('Please confirm you have paid the correct amount')
+    setSubmissionError('')
     setLoading(true)
     try {
-      // Step 1: create booking
-      const created = await api.post('/bookings/', {
-        ...booking,
-        paymentMethod: 'instapay',
-        gcashReference: gcashRef,
-      })
-
-      // Step 2: upload screenshot
+      const payload = { ...booking, paymentMethod: 'instapay', gcashReference: gcashRef }
       const formData = new FormData()
       formData.append('file', screenshot)
-      await fetch(`${UPLOADS_BASE}/api/bookings/${created.id}/screenshot`, {
-        method: 'POST',
-        body: formData,
-      })
+      let created
+      if (isMulti) {
+        // One transaction reserves all courts and attaches one payment screenshot.
+        formData.append('payload', JSON.stringify(payload))
+        const res = await fetch(`${UPLOADS_BASE}/api/bookings/multi-court`, { method: 'POST', body: formData })
+        const result = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Unable to submit the multi-court booking. Contact us with your payment reference before paying again.')
+        created = result
+      } else {
+        created = await api.post('/bookings/', payload)
+        await fetch(`${UPLOADS_BASE}/api/bookings/${created.id}/screenshot`, { method: 'POST', body: formData })
+      }
 
       sessionStorage.removeItem('pendingBooking')
       sessionStorage.setItem('confirmedBooking', JSON.stringify(created))
       navigate('/booking-success')
     } catch (err) {
+      if (isMulti) setSubmissionError(err.message || 'Unable to submit booking.')
       toast.error(err.message)
     } finally {
       setLoading(false)
@@ -112,6 +135,20 @@ export default function Payment() {
   }
 
   if (!booking) return null
+
+  if (isMulti && !multiCheck.ready) return (
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-gray-50 pt-32 px-4">
+        <div className="card max-w-lg mx-auto p-6 text-center">
+          <h1 className="font-bold text-brand-navy text-xl mb-3">Checking All Selected Courts</h1>
+          <p className="text-gray-600 mb-5">{multiCheck.error || 'Please wait while we verify availability and the combined price.'}</p>
+          {multiCheck.error && <button className="btn-primary" onClick={() => navigate('/booking')}>Return to Booking</button>}
+        </div>
+      </div>
+      <Footer />
+    </>
+  )
 
   const dateFmt = booking.date ? format(new Date(booking.date + 'T00:00:00'), 'MMMM d, yyyy') : '—'
   const endHour = booking.timeStart ? parseInt(booking.timeStart) + booking.duration : 0
@@ -145,6 +182,11 @@ export default function Payment() {
                   </div>
                 </div>
 
+                {multiCheck.alreadySubmitted ? (
+                  <p className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800 mb-6">
+                    This checkout was already submitted. Do not pay again. Enter the same payment reference and screenshot to retrieve your confirmation.
+                  </p>
+                ) : (<>
                 {/* Amount highlight */}
                 <div className="bg-brand-pink/5 border-2 border-brand-pink/20 rounded-2xl p-4 mb-6 text-center">
                   <p className="text-gray-500 text-sm mb-1">Amount to Pay</p>
@@ -186,6 +228,8 @@ export default function Payment() {
                     <p className="text-gray-400 text-xs mt-1">Transfer fees may apply</p>
                   </div>
                 </div>
+
+                </>)}
 
                 {/* Reference Number */}
                 <div className="mb-5">
@@ -259,6 +303,8 @@ export default function Payment() {
                   </span>
                 </label>
 
+                {submissionError && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 mb-4">{submissionError} If you already transferred payment, do not pay again. Call 09703778990 with your payment reference for assistance.</p>}
+
                 {/* Confirm Button */}
                 <button
                   onClick={handleSubmit}
@@ -285,11 +331,12 @@ export default function Payment() {
                 </h3>
                 <div className="space-y-3 text-sm">
                   {[
-                    ['Court', booking.courtName],
+                    ['Courts', booking.courtName],
+                    ...(isMulti ? [['Courts selected', String(booking.courtIds.length)]] : []),
                     ['Date', dateFmt],
                     ['Time', `${fmtTime(booking.timeStart)} – ${timeEnd}`],
                     ['Duration', `${booking.duration} hour${booking.duration > 1 ? 's' : ''}`],
-                    ['Rate', `₱${booking.pricePerHour}/hr`],
+                    ['Rate per court', booking.rateLabel || `₱${booking.pricePerHour}/hr`],
                     ['Player', booking.customerName],
                     ['Phone', booking.customerPhone],
                   ].map(([l, v]) => (

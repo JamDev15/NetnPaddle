@@ -1,10 +1,13 @@
 import os
+import json
+import re
 import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
+from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import sys
@@ -111,6 +114,23 @@ class BookingCreate(BaseModel):
     notes: Optional[str] = ""
 
 
+class MultiCourtSelection(BaseModel):
+    courtIds: list[str] = Field(min_length=2, max_length=3)
+    date: str
+    timeStart: str
+    duration: int = Field(ge=1, le=6)
+    checkoutId: uuid.UUID
+
+
+class MultiCourtCreate(MultiCourtSelection):
+    customerName: str = Field(min_length=1)
+    customerPhone: str = Field(min_length=1)
+    customerEmail: Optional[str] = ""
+    paymentMethod: str
+    gcashReference: str = Field(min_length=10)
+    notes: Optional[str] = ""
+
+
 class BookingUpdate(BaseModel):
     status: Optional[str] = None
     gcashReference: Optional[str] = None
@@ -123,6 +143,149 @@ class BookingUpdate(BaseModel):
 
 
 # ── routes ───────────────────────────────────────────────────────────────────
+
+def lock_booking_writes(db: Session):
+    """Serialize availability checks with other booking creates/reschedules."""
+    dialect = db.get_bind().dialect.name
+    if dialect == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(73191142)"))
+    elif dialect == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))
+
+
+def multi_court_names(court_ids):
+    if len(set(court_ids)) != len(court_ids):
+        raise HTTPException(status_code=422, detail="Select distinct courts.")
+    path = os.path.join(os.path.dirname(__file__), "..", "data", "courts.json")
+    with open(path, encoding="utf-8") as file:
+        courts = {c["id"]: c for c in json.load(file)}
+    if any(court_id not in courts for court_id in court_ids):
+        raise HTTPException(status_code=422, detail="Unknown court.")
+    return {cid: f'{courts[cid]["name"]} — {courts[cid]["type"]}' for cid in court_ids}
+
+
+def multi_group_reference(body):
+    return f"NNP-M-{body.checkoutId.hex[:20].upper()}"
+
+
+def existing_multi_bookings(db, body):
+    prefix = multi_group_reference(body) + "-"
+    return db.query(Booking).filter(Booking.referenceNumber.startswith(prefix)).order_by(Booking.referenceNumber).all()
+
+
+def multi_matches(rows, body):
+    return (
+        len(rows) == len(body.courtIds)
+        and {row.courtId for row in rows} == set(body.courtIds)
+        and all(row.date == body.date and row.timeStart == body.timeStart and row.duration == body.duration
+                and row.status not in FREED_STATUSES for row in rows)
+    )
+
+
+def validate_multi_availability(db, body):
+    names = multi_court_names(body.courtIds)
+    try:
+        if datetime.strptime(body.date, "%Y-%m-%d").strftime("%Y-%m-%d") != body.date:
+            raise ValueError()
+        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):00", body.timeStart):
+            raise ValueError()
+        start = int(body.timeStart[:2])
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid date or start time.")
+    if start + body.duration > 24:
+        raise HTTPException(status_code=422, detail="Booking must end by midnight on the selected date.")
+    if not bookings_are_open(db):
+        raise HTTPException(status_code=403, detail=_get_setting(db, CLOSED_MESSAGE_KEY, "") or "Bookings are temporarily closed.")
+    wanted = set(range(start, start + body.duration))
+    for cid, name in names.items():
+        for hour in wanted:
+            reason = hour_closed_reason(db, body.date, hour, cid)
+            if reason:
+                raise HTTPException(status_code=403, detail=f"{name}: {reason}")
+    existing = db.query(Booking).filter(
+        Booking.courtId.in_(body.courtIds), Booking.date == body.date,
+        Booking.status.notin_(FREED_STATUSES)
+    ).all()
+    for row in existing:
+        prior_start = int(row.timeStart.split(":")[0])
+        if wanted & set(range(prior_start, prior_start + row.duration)):
+            raise HTTPException(status_code=409, detail=f"{names[row.courtId]} is already booked for this time.")
+    return names, start
+
+
+def multi_receipt(rows, body):
+    first = rows[0]
+    return {
+        **booking_to_dict(first),
+        "referenceNumber": multi_group_reference(body),
+        "courtIds": [row.courtId for row in rows],
+        "courtName": ", ".join(row.courtName.split(" — ")[0] for row in rows),
+        "totalAmount": sum(row.totalAmount for row in rows),
+        "reservationReferences": [row.referenceNumber for row in rows],
+    }
+
+
+@router.get("/multi-court/capabilities")
+def multi_court_capabilities():
+    return {"enabled": True}
+
+
+@router.post("/multi-court/check")
+def check_multi_court(body: MultiCourtSelection, db: Session = Depends(get_db)):
+    rows = existing_multi_bookings(db, body)
+    if rows:
+        if not multi_matches(rows, body):
+            raise HTTPException(status_code=409, detail="This checkout was already used.")
+        return {"totalAmount": sum(row.totalAmount for row in rows), "alreadySubmitted": True}
+    names, start = validate_multi_availability(db, body)
+    return {"totalAmount": compute_total(start, body.duration) * len(names), "alreadySubmitted": False}
+
+
+@router.post("/multi-court")
+def create_multi_court(payload: str = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db)):
+    try:
+        body = MultiCourtCreate.model_validate_json(payload)
+    except ValidationError:
+        raise HTTPException(status_code=422, detail="Invalid multi-court booking details.")
+    if (body.paymentMethod != "instapay" or not re.fullmatch(r"\d{10,}", re.sub(r"\s", "", body.gcashReference))
+            or not body.customerName.strip() or not body.customerPhone.strip()):
+        raise HTTPException(status_code=422, detail="Customer details and a valid InstaPay reference are required.")
+    content = file.file.read(10 * 1024 * 1024 + 1)
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if not content or len(content) > 10 * 1024 * 1024 or ext not in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp", ".tiff"):
+        raise HTTPException(status_code=422, detail="Upload a valid image of up to 10 MB.")
+    lock_booking_writes(db)
+    rows = existing_multi_bookings(db, body)
+    if rows:
+        if (not multi_matches(rows, body) or any(row.customerPhone != body.customerPhone or
+                row.customerName != body.customerName or row.gcashReference != body.gcashReference for row in rows)):
+            raise HTTPException(status_code=409, detail="This checkout was already used.")
+        return multi_receipt(rows, body)
+    names, start = validate_multi_availability(db, body)
+    amount = compute_total(start, body.duration)
+    group = multi_group_reference(body)
+    screenshot = _save_screenshot(content, f"{group}{ext}", file.content_type or "image/jpeg")
+    note = f"Shared multi-court payment {group}: {len(names)} courts, PHP {amount * len(names):,} total. Each reservation shows its own share."
+    if body.notes:
+        note += "\n" + body.notes
+    now = datetime.now().isoformat()
+    rows = [
+        Booking(
+            id=str(uuid.uuid4()), referenceNumber=f"{group}-{index}", courtId=cid, courtName=name,
+            date=body.date, timeStart=body.timeStart, timeEnd=f"{start + body.duration:02d}:00",
+            duration=body.duration, pricePerHour=amount // body.duration, totalAmount=amount,
+            customerName=body.customerName, customerPhone=body.customerPhone, customerEmail=body.customerEmail or "",
+            paymentMethod=body.paymentMethod, gcashReference=body.gcashReference, screenshotPath=screenshot,
+            notes=note, status="pending", createdAt=now, updatedAt=None,
+        )
+        for index, (cid, name) in enumerate(names.items(), 1)
+    ]
+    db.add_all(rows)
+    db.commit()
+    for row in rows:
+        db.refresh(row)
+    return multi_receipt(rows, body)
+
 
 @router.get("/availability")
 def get_availability(courtId: str, date: str, db: Session = Depends(get_db)):
@@ -146,6 +309,7 @@ def list_bookings(admin: bool = Depends(require_admin), db: Session = Depends(ge
 
 @router.post("/")
 def create_booking(body: BookingCreate, db: Session = Depends(get_db)):
+    lock_booking_writes(db)
     if not bookings_are_open(db):
         message = _get_setting(db, CLOSED_MESSAGE_KEY, "") or "Bookings are temporarily closed. Please check back later."
         raise HTTPException(status_code=403, detail=message)
@@ -200,6 +364,7 @@ def get_booking(booking_id: str, admin: bool = Depends(require_admin), db: Sessi
 
 @router.put("/{booking_id}")
 def update_booking(booking_id: str, body: BookingUpdate, admin: bool = Depends(require_admin), db: Session = Depends(get_db)):
+    lock_booking_writes(db)
     b = db.query(Booking).filter(Booking.id == booking_id).first()
     if not b:
         raise HTTPException(status_code=404, detail="Booking not found")

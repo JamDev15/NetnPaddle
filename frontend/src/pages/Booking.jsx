@@ -45,13 +45,14 @@ export default function Booking() {
   const preselect = searchParams.get('court')
 
   const [courts, setCourts] = useState([])
-  const [court, setCourt] = useState(null)
+  const [selectedIds, setSelectedIds] = useState([])
+  const [multiCourtEnabled, setMultiCourtEnabled] = useState(false)
+  const selectedCourts = courts.filter((c) => selectedIds.includes(c.id))
   const [date, setDate] = useState(addDays(new Date(), 1))
   const [hour, setHour] = useState(null)
   const [duration, setDuration] = useState(1)
-  const [bookedSlots, setBookedSlots] = useState([])
   const [loadingSlots, setLoadingSlots] = useState(false)
-  const [allCourtsSlots, setAllCourtsSlots] = useState({})
+  const [availability, setAvailability] = useState({ date: '', slots: {} })
   const [form, setForm] = useState({ customerName: '', customerEmail: '', customerPhone: '', notes: '' })
   const [agreedToPolicy, setAgreedToPolicy] = useState(false)
   const [bookingsOpen, setBookingsOpen] = useState(true)
@@ -76,9 +77,10 @@ export default function Booking() {
       setCourts(updatedCourts)
       if (preselect) {
         const found = updatedCourts.find((c) => c.id === preselect)
-        if (found) setCourt(found)
+        if (found) setSelectedIds([found.id])
       }
     })
+    api.get('/bookings/multi-court/capabilities').then((d) => setMultiCourtEnabled(d.enabled === true)).catch(() => {})
     refreshClosureStatus()
   }, [preselect])
 
@@ -123,61 +125,67 @@ export default function Booking() {
   const partialClosures = bookingsOpen && !dateClosedReason ? periodsForDate(selectedDateStr) : []
 
   useEffect(() => {
-    if (!court || !date) return
-    setLoadingSlots(true)
-    const dateStr = format(date, 'yyyy-MM-dd')
-    api.get(`/bookings/availability?courtId=${court.id}&date=${dateStr}`)
-      .then((d) => { setBookedSlots(d.bookedSlots || []) })
-      .catch(() => {})
-      .finally(() => setLoadingSlots(false))
-  }, [court, date])
-
-  useEffect(() => {
     if (!courts.length || !date) return
+    let active = true
+    setLoadingSlots(true)
     const dateStr = format(date, 'yyyy-MM-dd')
     Promise.all(courts.map((c) =>
       api.get(`/bookings/availability?courtId=${c.id}&date=${dateStr}`)
         .then((d) => [c.id, d.bookedSlots || []])
-        .catch(() => [c.id, []])
-    )).then((entries) => setAllCourtsSlots(Object.fromEntries(entries)))
+        .catch(() => [c.id, null])
+    )).then((entries) => {
+      if (active) {
+        setAvailability({ date: dateStr, slots: Object.fromEntries(entries) })
+        setLoadingSlots(false)
+      }
+    })
+    return () => { active = false }
   }, [courts, date])
 
+  const allCourtsSlots = availability.date === selectedDateStr ? availability.slots : {}
   const isAvail = (h) => {
-    if (h + duration > 24) return false
-    for (let i = 0; i < duration; i++) {
-      if (bookedSlots.includes(h + i)) return false
-      if (court && getHourClosedReason(selectedDateStr, h + i, court.id)) return false
-    }
-    return true
+    if (!selectedCourts.length || loadingSlots || h + duration > 24) return false
+    return selectedCourts.every((c) => {
+      const slots = allCourtsSlots[c.id]
+      if (!Array.isArray(slots)) return false
+      for (let i = 0; i < duration; i++) {
+        if (slots.includes(h + i) || getHourClosedReason(selectedDateStr, h + i, c.id)) return false
+      }
+      return true
+    })
   }
 
-  // Closure reason (if any) covering the currently selected court + time range
-  const selectedSlotClosedReason = court && hour !== null
-    ? Array.from({ length: duration }, (_, i) => getHourClosedReason(selectedDateStr, hour + i, court.id)).find(Boolean) || null
-    : null
-
-  const total = hour !== null ? computeTotal(hour, duration) : 0
+  const perCourtTotal = hour !== null ? computeTotal(hour, duration) : 0
+  const total = perCourtTotal * selectedCourts.length
   const rates = hour !== null ? Array.from({ length: duration }, (_, i) => hourlyRate(hour + i)) : []
   const rateLabel = rates.length === 0
-    ? (court ? `₱${RATE_BEFORE_6PM}–${RATE_FROM_6PM}/hr` : '—')
+    ? (selectedCourts.length ? `₱${RATE_BEFORE_6PM}–${RATE_FROM_6PM}/hr` : '—')
     : (new Set(rates).size === 1 ? `₱${rates[0]}/hr` : `₱${Math.min(...rates)}–${Math.max(...rates)}/hr`)
+
+  const toggleCourt = (id) => {
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((v) => v !== id) : multiCourtEnabled ? [...prev, id] : [id])
+    setHour(null)
+  }
 
   const handleProceed = () => {
     if (effectivelyClosed) return toast.error(closedBannerMessage || 'Bookings are temporarily closed')
-    if (!court) return toast.error('Please select a court')
+    if (!selectedCourts.length) return toast.error('Please select at least one court')
     if (hour === null) return toast.error('Please select a time slot')
-    if (selectedSlotClosedReason) return toast.error(selectedSlotClosedReason)
+    if (!isAvail(hour)) return toast.error('That time is not available for all selected courts')
     if (!form.customerName.trim()) return toast.error('Please enter your name')
     if (!form.customerPhone.trim()) return toast.error('Please enter your phone number')
     if (!agreedToPolicy) return toast.error('Please agree to the Court Booking Policy')
 
     const booking = {
-      courtId: court.id,
-      courtName: `${court.name} — ${court.type}`,
+      courtId: selectedCourts[0].id,
+      courtIds: selectedCourts.map((c) => c.id),
+      courtName: selectedCourts.map((c) => c.name).join(', ') + ' — ' + selectedCourts[0].type,
+      ...(selectedCourts.length > 1 ? { checkoutId: crypto.randomUUID() } : {}),
       date: format(date, 'yyyy-MM-dd'),
       timeStart: `${String(hour).padStart(2, '0')}:00`,
       duration,
-      pricePerHour: Math.round(total / duration),
+      pricePerHour: Math.round(perCourtTotal / duration),
+      rateLabel,
       totalAmount: total,
       ...form,
     }
@@ -214,12 +222,13 @@ export default function Booking() {
               <div className="card p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-8 h-8 rounded-full bg-brand-pink text-white flex items-center justify-center font-bold text-sm">1</div>
-                  <h2 className="font-bold text-brand-navy text-xl">Select Court</h2>
+                  <h2 className="font-bold text-brand-navy text-xl">{multiCourtEnabled ? 'Select Courts' : 'Select Court'}</h2>
                 </div>
+                {multiCourtEnabled && <p className="text-sm text-gray-500 mb-4">Select one or more courts for the same date and time.</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {courts.map((c) => (
-                    <button key={c.id} onClick={() => { setCourt(c); setHour(null) }}
-                      className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${court?.id === c.id ? 'border-brand-pink shadow-lg scale-[1.02]' : 'border-gray-200 hover:border-brand-pink/50'}`}>
+                    <button key={c.id} aria-pressed={selectedIds.includes(c.id)} onClick={() => toggleCourt(c.id)}
+                      className={`text-left rounded-2xl border-2 overflow-hidden transition-all ${selectedIds.includes(c.id) ? 'border-brand-pink shadow-lg scale-[1.02]' : 'border-gray-200 hover:border-brand-pink/50'}`}>
                       <div className={`h-20 bg-gradient-to-r ${GRAD[c.id] || 'from-gray-400 to-gray-600'} flex items-center justify-center`}>
                         <span className="text-white font-black text-3xl">{c.name}</span>
                       </div>
@@ -231,7 +240,7 @@ export default function Booking() {
                           </div>
                           <p className="text-brand-pink font-black text-lg">₱{RATE_BEFORE_6PM}–{RATE_FROM_6PM}<span className="text-xs text-gray-400 font-normal">/hr</span></p>
                         </div>
-                        {court?.id === c.id && (
+                        {selectedIds.includes(c.id) && (
                           <div className="mt-2 flex items-center gap-1 text-brand-pink text-xs font-semibold">
                             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -310,10 +319,12 @@ export default function Booking() {
                                 </td>
                               )
                             }
-                            const booked = (allCourtsSlots[c.id] || []).includes(h)
+                            const slots = allCourtsSlots[c.id]
+                             const unavailable = !Array.isArray(slots)
+                             const booked = !unavailable && slots.includes(h)
                             return (
-                              <td key={c.id} className={`text-center text-xs font-semibold py-2 px-3 ${booked ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>
-                                {booked ? 'Booked' : 'Available'}
+                              <td key={c.id} className={`text-center text-xs font-semibold py-2 px-3 ${unavailable ? 'bg-gray-100 text-gray-400' : booked ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-600'}`}>
+                                {unavailable ? (loadingSlots ? 'Loading' : 'Unavailable') : booked ? 'Booked' : 'Available'}
                               </td>
                             )
                           })}
@@ -323,10 +334,10 @@ export default function Booking() {
                   </table>
                 </div>
 
-                {court ? (
+                {selectedCourts.length ? (
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">
-                      Available Time Slots
+                      {selectedCourts.length > 1 ? 'Available for All Selected Courts' : 'Available Time Slots'}
                       {loadingSlots && <span className="text-brand-pink ml-2 text-xs animate-pulse">Loading...</span>}
                     </label>
                     <p className="text-xs text-gray-400 mb-3">₱{RATE_BEFORE_6PM}/hr until 6:00 PM · ₱{RATE_FROM_6PM}/hr from 6:00 PM onwards</p>
@@ -350,7 +361,7 @@ export default function Booking() {
                 ) : (
                   <div className="text-center py-8 text-gray-400">
                     <p className="text-4xl mb-2">🏓</p>
-                    <p className="text-sm">Select a court above to see time slots</p>
+                    <p className="text-sm">Select courts above to see common available time slots</p>
                   </div>
                 )}
               </div>
@@ -404,14 +415,15 @@ export default function Booking() {
                 <h3 className="font-bold text-brand-navy text-lg mb-5 pb-4 border-b border-gray-100">Summary</h3>
                 <div className="space-y-4 text-sm">
                   {[
-                    ['Court', court ? court.name : '—'],
-                    ['Type', court ? court.type : '—'],
+                    ['Courts', selectedCourts.map((c) => c.name).join(', ') || '—'],
+                    ['Type', selectedCourts[0]?.type || '—'],
                     ['Date', format(date, 'MMM d, yyyy')],
                     ['Time', hour !== null ? `${timeLabel(hour)} – ${timeLabel(hour + duration)}` : '—'],
                     ['Duration', `${duration} hour${duration > 1 ? 's' : ''}`],
-                    ['Rate', rateLabel],
+                    ['Rate per court', rateLabel],
+                    ...(selectedCourts.length > 1 ? [['Courts selected', String(selectedCourts.length)]] : []),
                   ].map(([l, v]) => (
-                    <div key={l} className="flex justify-between">
+                    <div key={l} className="flex justify-between gap-2">
                       <span className="text-gray-500">{l}</span>
                       <span className="font-semibold text-brand-navy text-right">{v}</span>
                     </div>
@@ -423,7 +435,7 @@ export default function Booking() {
                 </div>
 
                 <button onClick={handleProceed}
-                  disabled={effectivelyClosed || !court || hour === null || !form.customerName || !form.customerPhone || !agreedToPolicy}
+                  disabled={effectivelyClosed || !selectedCourts.length || hour === null || !isAvail(hour) || !form.customerName || !form.customerPhone || !agreedToPolicy}
                   className="w-full mt-6 bg-brand-pink hover:bg-brand-pink-dark disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-colors text-lg">
                   {effectivelyClosed ? 'Bookings Closed' : 'Proceed to Payment →'}
                 </button>

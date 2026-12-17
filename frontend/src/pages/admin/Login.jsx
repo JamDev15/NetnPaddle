@@ -1,30 +1,40 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { api } from '../../utils/api'
+import { api, getAdminToken } from '../../utils/api'
 
 export default function AdminLogin() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [showPass, setShowPass] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     document.title = "Admin Login — Net N' Paddle"
-    if (localStorage.getItem('adminToken')) navigate('/admin')
+    if (getAdminToken()) navigate('/admin', { replace: true })
   }, [navigate])
 
   const handleLogin = async (e) => {
     e.preventDefault()
-    if (!form.username || !form.password) return toast.error('Enter your credentials')
+    const fields = new FormData(e.currentTarget)
+    const username = String(fields.get('username') || '').trim()
+    const password = String(fields.get('password') || '')
+    setError('')
+    if (!username || !password) return setError('Enter your credentials')
     setLoading(true)
     try {
-      const res = await api.post('/auth/login', form)
-      localStorage.setItem('adminToken', res.token)
+      const res = await api.post('/auth/login', { username, password })
+      if (typeof res?.token !== 'string' || !res.token) throw new Error('The server did not return a valid session. Please try again.')
+      try {
+        localStorage.setItem('adminToken', res.token)
+      } catch {
+        throw new Error('Your browser could not save the login session. Open the admin page in Safari and allow website storage.')
+      }
       toast.success('Welcome back, Admin!')
-      navigate('/admin')
+      navigate('/admin', { replace: true })
     } catch (err) {
-      toast.error(err.message || 'Invalid credentials')
+      setError(err.message || 'Invalid credentials')
     } finally {
       setLoading(false)
     }
@@ -52,14 +62,14 @@ export default function AdminLogin() {
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Username</label>
               <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })}
-                placeholder="admin" className="input-field" autoComplete="username" />
+                placeholder="admin" className="input-field" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
               <div className="relative">
                 <input type={showPass ? 'text' : 'password'}
                   value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="••••••••" className="input-field pr-12" autoComplete="current-password" />
+                  placeholder="••••••••" className="input-field pr-12" name="password" autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                 <button type="button" onClick={() => setShowPass(!showPass)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   {showPass
@@ -71,16 +81,13 @@ export default function AdminLogin() {
             </div>
           </div>
 
+          {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700 bg-red-50 rounded-xl p-3">{error}</p>}
           <button type="submit" disabled={loading}
             className="w-full mt-6 bg-brand-pink hover:bg-brand-pink-dark disabled:bg-gray-300 text-white font-bold py-4 rounded-2xl transition-colors">
             {loading ? 'Signing In...' : 'Sign In'}
           </button>
 
-          <div className="mt-6 p-4 bg-gray-50 rounded-xl text-xs text-gray-500 text-center">
-            <p className="font-semibold mb-1">Default Credentials</p>
-            <p>Username: <span className="font-mono font-bold text-brand-navy">admin</span></p>
-            <p>Password: <span className="font-mono font-bold text-brand-navy">netpaddle2026</span></p>
-          </div>
+
         </form>
 
         <p className="text-center text-white/40 text-sm mt-6">Net N&apos; Paddle © 2026 · Suaybaguio District</p>

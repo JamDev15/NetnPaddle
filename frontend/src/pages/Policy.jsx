@@ -7,7 +7,7 @@ const RULES = [
   'Reservations may only be made through our official booking platform.',
   'Full payment is required to confirm and secure all bookings.',
   'All bookings are strictly non-cancellable and non-refundable.',
-  'Book at your own risk. Please note that our courts are outdoors. While we do our best to provide a great playing experience, weather conditions such as rain, strong winds, extreme heat, and other natural factors may occasionally affect scheduled games. By making a reservation, players acknowledge and accept the possibility of weather-related disruptions.',
+  'Book at your own risk. Our courts are covered for a more sheltered playing experience. However, severe weather and other natural factors may still occasionally affect scheduled games. By making a reservation, players acknowledge and accept the possibility of weather-related disruptions.',
   'Rescheduling is permitted only in cases of weather-related disruptions that make the court unplayable, and is subject to court availability.',
   'Players who arrive late will still be required to end their session at the originally scheduled booking time.',
   'No-shows are not eligible for refunds, credits, or rebooking.',

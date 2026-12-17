@@ -8,14 +8,14 @@ const RATE_BEFORE_6PM = 200
 const RATE_FROM_6PM = 250
 
 const COURTS = [
-  { id: 'court-1', name: 'Court 1', type: 'Outdoor',
-    features: ['Outdoor court', 'Professional surface', 'Natural lighting', 'Shaded area'],
+  { id: 'court-1', name: 'Court 1', type: 'Covered',
+    features: ['Covered court', 'Professional surface', 'Natural lighting', 'Shaded area'],
     grad: 'from-brand-pink to-brand-pink-dark' },
-  { id: 'court-2', name: 'Court 2', type: 'Outdoor',
-    features: ['Outdoor court', 'Professional surface', 'Natural lighting', 'Spectator area'],
+  { id: 'court-2', name: 'Court 2', type: 'Covered',
+    features: ['Covered court', 'Professional surface', 'Natural lighting', 'Spectator area'],
     grad: 'from-brand-navy to-brand-navy-light' },
-  { id: 'court-3', name: 'Court 3', type: 'Outdoor',
-    features: ['Outdoor court', 'Professional surface', 'Natural lighting', 'Parking nearby'],
+  { id: 'court-3', name: 'Court 3', type: 'Covered',
+    features: ['Covered court', 'Professional surface', 'Natural lighting', 'Parking nearby'],
     grad: 'from-brand-lime-dark to-green-600' },
 ]
 
@@ -49,7 +49,7 @@ function PickleballIcon() {
 }
 
 const STEPS = [
-  { n: '01', title: 'Choose Your Court', desc: "Browse 3 outdoor courts and pick the one that fits your game." },
+  { n: '01', title: 'Choose Your Court', desc: "Browse 3 covered courts and pick the one that fits your game." },
   { n: '02', title: 'Pick Date & Time', desc: "Select your preferred date and available slot. We're open 24 hours a day, every day." },
   { n: '03', title: 'Pay & Confirm', desc: "Pay via GoTyme Bank InstaPay and upload your screenshot. Get instant confirmation." },
 ]
@@ -79,7 +79,7 @@ export default function Home() {
             </h1>
             <p className="text-2xl md:text-3xl font-bold text-brand-lime mb-6">Just Dink It! 🏓</p>
             <p className="text-white/70 text-lg leading-relaxed mb-10 max-w-lg">
-              Suaybaguio District&apos;s premier pickleball destination. 3 outdoor courts, open 24/7.
+              Suaybaguio District&apos;s premier pickleball destination. 3 covered courts, open 24/7.
               Book online in minutes.
             </p>
             <div className="flex flex-wrap gap-4">
@@ -153,7 +153,7 @@ export default function Home() {
                 for pickleball meets exceptional facilities. From first-timers to seasoned players, we have the perfect court.
               </p>
               <p className="text-gray-600 leading-relaxed mb-8">
-                Flexible booking, affordable rates, and top-quality courts — open 7 days a week.
+                Flexible booking, affordable rates, and top-quality covered courts — open 7 days a week.
               </p>
               <div className="grid grid-cols-2 gap-4">
                 {[
@@ -181,13 +181,11 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-4">
               {[
                 {
-                  bg: 'bg-brand-pink', text: 'text-white', title: 'Outdoor Courts', sub: 'Open Air',
+                  bg: 'bg-brand-pink', text: 'text-white', title: 'Covered Courts', sub: 'Sheltered Play',
                   icon: (
                     <svg viewBox="0 0 44 44" className="w-11 h-11">
-                      <circle cx="22" cy="22" r="8" fill="white" opacity="0.95"/>
-                      {[[22,4,22,11],[22,33,22,40],[4,22,11,22],[33,22,40,22],[9,9,14,14],[30,30,35,35],[35,9,30,14],[9,35,14,30]].map(([x1,y1,x2,y2],i)=>(
-                        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="white" strokeWidth="2.8" strokeLinecap="round" opacity="0.85"/>
-                      ))}
+                      <path d="M4 18L22 6L40 18M9 17V37M35 17V37M5 37H39" fill="none" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M9 18H35M22 23V37M9 30H35" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
                     </svg>
                   )
                 },
@@ -250,7 +248,7 @@ export default function Home() {
           <div className="text-center mb-14">
             <span className="text-brand-pink font-semibold text-sm uppercase tracking-widest">Our Courts</span>
             <h2 className="section-title mt-2">Choose Your Court</h2>
-            <p className="text-gray-500 mt-3 text-lg">3 outdoor courts to suit every style of play</p>
+            <p className="text-gray-500 mt-3 text-lg">3 covered courts to suit every style of play</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {COURTS.map((c) => (
@@ -309,7 +307,7 @@ export default function Home() {
                     <td className="py-4 px-6">
                       <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
                         c.type === 'Indoor Premium' ? 'bg-brand-navy/10 text-brand-navy' :
-                        c.type === 'Outdoor' ? 'bg-brand-lime/20 text-brand-lime-dark' : 'bg-brand-pink-light text-brand-pink-dark'
+                        c.type === 'Covered' ? 'bg-brand-lime/20 text-brand-lime-dark' : 'bg-brand-pink-light text-brand-pink-dark'
                       }`}>{c.type}</span>
                     </td>
                     <td className="py-4 px-6 text-center font-black text-brand-pink">₱{RATE_BEFORE_6PM}/hr</td>

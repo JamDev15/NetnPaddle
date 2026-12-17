@@ -69,9 +69,13 @@ export default function Booking() {
   useEffect(() => {
     document.title = "Book a Court — Net N' Paddle"
     api.get('/courts/').then((data) => {
-      setCourts(data)
+      // These three courts are covered, even if an older API deployment still reports the old type.
+      const updatedCourts = data.map((c) =>
+        Object.prototype.hasOwnProperty.call(GRAD, c.id) ? { ...c, type: 'Covered Court' } : c
+      )
+      setCourts(updatedCourts)
       if (preselect) {
-        const found = data.find((c) => c.id === preselect)
+        const found = updatedCourts.find((c) => c.id === preselect)
         if (found) setCourt(found)
       }
     })

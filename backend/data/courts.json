@@ -2,7 +2,7 @@
   {
     "id": "court-1",
     "name": "Court 1",
-    "type": "Covered",
+    "type": "Covered Court",
     "pricePerHour": 250,
     "description": "Covered pickleball court with professional surface, perfect for all skill levels.",
     "features": ["Covered court", "Professional surface", "Natural lighting", "Shaded area"]
@@ -10,7 +10,7 @@
   {
     "id": "court-2",
     "name": "Court 2",
-    "type": "Covered",
+    "type": "Covered Court",
     "pricePerHour": 250,
     "description": "Spacious covered court ideal for casual games and competitive play.",
     "features": ["Covered court", "Professional surface", "Natural lighting", "Spectator area"]
@@ -18,7 +18,7 @@
   {
     "id": "court-3",
     "name": "Court 3",
-    "type": "Covered",
+    "type": "Covered Court",
     "pricePerHour": 250,
     "description": "Premium covered court with great views, best for morning and evening sessions.",
     "features": ["Covered court", "Professional surface", "Natural lighting", "Parking nearby"]

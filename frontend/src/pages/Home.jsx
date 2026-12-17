@@ -8,13 +8,13 @@ const RATE_BEFORE_6PM = 200
 const RATE_FROM_6PM = 250
 
 const COURTS = [
-  { id: 'court-1', name: 'Court 1', type: 'Covered',
+  { id: 'court-1', name: 'Court 1', type: 'Covered Court',
     features: ['Covered court', 'Professional surface', 'Natural lighting', 'Shaded area'],
     grad: 'from-brand-pink to-brand-pink-dark' },
-  { id: 'court-2', name: 'Court 2', type: 'Covered',
+  { id: 'court-2', name: 'Court 2', type: 'Covered Court',
     features: ['Covered court', 'Professional surface', 'Natural lighting', 'Spectator area'],
     grad: 'from-brand-navy to-brand-navy-light' },
-  { id: 'court-3', name: 'Court 3', type: 'Covered',
+  { id: 'court-3', name: 'Court 3', type: 'Covered Court',
     features: ['Covered court', 'Professional surface', 'Natural lighting', 'Parking nearby'],
     grad: 'from-brand-lime-dark to-green-600' },
 ]
@@ -307,7 +307,7 @@ export default function Home() {
                     <td className="py-4 px-6">
                       <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
                         c.type === 'Indoor Premium' ? 'bg-brand-navy/10 text-brand-navy' :
-                        c.type === 'Covered' ? 'bg-brand-lime/20 text-brand-lime-dark' : 'bg-brand-pink-light text-brand-pink-dark'
+                        c.type === 'Covered Court' ? 'bg-brand-lime/20 text-brand-lime-dark' : 'bg-brand-pink-light text-brand-pink-dark'
                       }`}>{c.type}</span>
                     </td>
                     <td className="py-4 px-6 text-center font-black text-brand-pink">₱{RATE_BEFORE_6PM}/hr</td>

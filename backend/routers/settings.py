@@ -12,19 +12,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from database import get_db
 from models import Setting, ClosedPeriod
+from routers.auth import require_admin
 
 router = APIRouter()
 
-ADMIN_TOKEN = "nnp-admin-secure-2026"
 
 BOOKINGS_OPEN_KEY = "bookings_open"
 CLOSED_MESSAGE_KEY = "bookings_closed_message"
 
 
-def require_admin(authorization: str = Header(None)):
-    if not authorization or authorization != f"Bearer {ADMIN_TOKEN}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    return True
 
 
 def _get_setting(db: Session, key: str, default: str) -> str:

@@ -41,7 +41,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="min-h-screen hero-gradient flex items-center justify-center px-4 relative overflow-hidden">
+    <div className="admin-login min-h-screen hero-gradient flex items-center justify-center px-4 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-96 h-96 bg-brand-pink/10 rounded-full -translate-y-1/2 translate-x-1/2" />
       <div className="absolute bottom-0 left-0 w-64 h-64 bg-brand-lime/10 rounded-full translate-y-1/2 -translate-x-1/2" />
 
@@ -54,7 +54,7 @@ export default function AdminLogin() {
           <p className="text-brand-lime text-sm font-medium tracking-wider">ADMIN PANEL</p>
         </div>
 
-        <form onSubmit={handleLogin} className="card p-8">
+        <form onSubmit={handleLogin} className="card p-4 sm:p-8">
           <h2 className="text-xl font-bold text-brand-navy mb-1">Welcome Back</h2>
           <p className="text-gray-500 text-sm mb-6">Sign in to manage bookings and payments</p>
 

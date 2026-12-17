@@ -1,0 +1,18 @@
+{
+  "id": "/admin",
+  "name": "Net N' Paddle Admin",
+  "short_name": "N' Paddle Admin",
+  "start_url": "/admin/login",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1B2A4A",
+  "theme_color": "#1B2A4A",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

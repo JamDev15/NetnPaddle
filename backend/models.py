@@ -45,3 +45,29 @@ class Booking(Base):
     status          = Column(String, default="pending")
     createdAt       = Column(String)
     updatedAt       = Column(String, nullable=True)
+
+
+class AdminSession(Base):
+    __tablename__ = "admin_sessions"
+    token_hash = Column(String, primary_key=True)
+    expires_at = Column(String, nullable=False, index=True)
+
+
+class AdminNotification(Base):
+    __tablename__ = "admin_notifications"
+    id = Column(String, primary_key=True)
+    event = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    message = Column(String, nullable=False)
+    booking_id = Column(String, nullable=True)
+    created_at = Column(String, nullable=False, index=True)
+    read_at = Column(String, nullable=True)
+
+
+class PushSubscription(Base):
+    __tablename__ = "admin_push_subscriptions"
+    endpoint_hash = Column(String, primary_key=True)
+    endpoint = Column(String, nullable=False)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+    session_hash = Column(String, nullable=False, index=True)

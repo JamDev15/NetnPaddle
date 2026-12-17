@@ -7,6 +7,15 @@
     <meta name="description" content="Premier covered pickleball court booking in Suaybaguio District. Open daily 6AM–11PM." />
     <link rel="icon" type="image/jpeg" href="/logo.jpg" />
     <link rel="apple-touch-icon" href="/logo.jpg" />
+    <meta name="theme-color" content="#1B2A4A" />
+    <script>
+      if (location.pathname.startsWith('/admin')) {
+        const manifest = document.createElement('link');
+        manifest.rel = 'manifest';
+        manifest.href = '/admin.webmanifest';
+        document.head.appendChild(manifest);
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />

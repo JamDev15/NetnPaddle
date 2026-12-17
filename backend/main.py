@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
-from routers import auth, courts, bookings, settings
+from routers import auth, courts, bookings, settings, notifications
 from database import engine
 import models
 
@@ -42,6 +42,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(courts.router, prefix="/api/courts", tags=["Courts"])
 app.include_router(bookings.router, prefix="/api/bookings", tags=["Bookings"])
 app.include_router(settings.router, prefix="/api/settings", tags=["Settings"])
+app.include_router(notifications.router, prefix="/api/notifications", tags=["Notifications"])
 
 # Serve local screenshots (fallback when Google Drive not configured)
 _base_dir = "/data" if os.path.isdir("/data") else os.path.dirname(__file__)

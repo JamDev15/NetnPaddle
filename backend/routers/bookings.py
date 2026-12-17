@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -15,11 +15,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from database import get_db
 from models import Booking
+from routers.auth import require_admin
+from routers.notifications import add_event, send_push
 from routers.settings import bookings_are_open, _get_setting, CLOSED_MESSAGE_KEY, hour_closed_reason
 
 router = APIRouter()
 
-ADMIN_TOKEN = "nnp-admin-secure-2026"
 
 # Bookings in these statuses no longer occupy their time slot
 FREED_STATUSES = ("cancelled", "completed")
@@ -50,10 +51,6 @@ def _gen_ref():
     return f"NNP-{date_part}-{rand}"
 
 
-def require_admin(authorization: str = Header(None)):
-    if not authorization or authorization != f"Bearer {ADMIN_TOKEN}":
-        raise HTTPException(status_code=401, detail="Unauthorized")
-    return True
 
 
 def booking_to_dict(b: Booking) -> dict:
@@ -242,7 +239,7 @@ def check_multi_court(body: MultiCourtSelection, db: Session = Depends(get_db)):
 
 
 @router.post("/multi-court")
-def create_multi_court(payload: str = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db)):
+def create_multi_court(background_tasks: BackgroundTasks, payload: str = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db)):
     try:
         body = MultiCourtCreate.model_validate_json(payload)
     except ValidationError:
@@ -281,7 +278,9 @@ def create_multi_court(payload: str = Form(...), file: UploadFile = File(...), d
         for index, (cid, name) in enumerate(names.items(), 1)
     ]
     db.add_all(rows)
+    event_id = add_event(db, "booking", "New multi-court booking and payment submitted", f"{group}: {len(rows)} courts are awaiting approval.", rows[0].id)
     db.commit()
+    background_tasks.add_task(send_push, event_id)
     for row in rows:
         db.refresh(row)
     return multi_receipt(rows, body)
@@ -308,7 +307,7 @@ def list_bookings(admin: bool = Depends(require_admin), db: Session = Depends(ge
 
 
 @router.post("/")
-def create_booking(body: BookingCreate, db: Session = Depends(get_db)):
+def create_booking(body: BookingCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     lock_booking_writes(db)
     if not bookings_are_open(db):
         message = _get_setting(db, CLOSED_MESSAGE_KEY, "") or "Bookings are temporarily closed. Please check back later."
@@ -349,7 +348,9 @@ def create_booking(body: BookingCreate, db: Session = Depends(get_db)):
         status="pending", createdAt=datetime.now().isoformat(), updatedAt=None,
     )
     db.add(booking)
+    event_id = add_event(db, "booking", "New booking", f"{booking.referenceNumber} is awaiting review.", booking.id)
     db.commit()
+    background_tasks.add_task(send_push, event_id)
     db.refresh(booking)
     return booking_to_dict(booking)
 
@@ -363,11 +364,13 @@ def get_booking(booking_id: str, admin: bool = Depends(require_admin), db: Sessi
 
 
 @router.put("/{booking_id}")
-def update_booking(booking_id: str, body: BookingUpdate, admin: bool = Depends(require_admin), db: Session = Depends(get_db)):
+def update_booking(booking_id: str, body: BookingUpdate, background_tasks: BackgroundTasks, admin: bool = Depends(require_admin), db: Session = Depends(get_db)):
     lock_booking_writes(db)
     b = db.query(Booking).filter(Booking.id == booking_id).first()
     if not b:
         raise HTTPException(status_code=404, detail="Booking not found")
+    old_status = b.status
+    old_schedule = (b.date, b.timeStart, b.duration, b.courtId)
     if body.status is not None: b.status = body.status
     if body.gcashReference is not None: b.gcashReference = body.gcashReference
     if body.notes is not None: b.notes = body.notes
@@ -402,19 +405,29 @@ def update_booking(booking_id: str, body: BookingUpdate, admin: bool = Depends(r
         if body.courtName: b.courtName = body.courtName
 
     b.updatedAt = datetime.now().isoformat()
+    events = []
+    if b.status == "cancelled" and old_status != "cancelled":
+        events.append(add_event(db, "cancelled", "Booking cancelled", f"{b.referenceNumber} was cancelled.", b.id))
+    if (b.date, b.timeStart, b.duration, b.courtId) != old_schedule:
+        events.append(add_event(db, "rescheduled", "Booking rescheduled", f"{b.referenceNumber} has a new schedule.", b.id))
     db.commit()
+    for event_id in events:
+        background_tasks.add_task(send_push, event_id)
     db.refresh(b)
     return booking_to_dict(b)
 
 
 @router.delete("/{booking_id}")
-def cancel_booking(booking_id: str, admin: bool = Depends(require_admin), db: Session = Depends(get_db)):
+def cancel_booking(booking_id: str, background_tasks: BackgroundTasks, admin: bool = Depends(require_admin), db: Session = Depends(get_db)):
     b = db.query(Booking).filter(Booking.id == booking_id).first()
     if not b:
         raise HTTPException(status_code=404, detail="Booking not found")
-    b.status = "cancelled"
-    b.updatedAt = datetime.now().isoformat()
-    db.commit()
+    if b.status != "cancelled":
+        b.status = "cancelled"
+        b.updatedAt = datetime.now().isoformat()
+        event_id = add_event(db, "cancelled", "Booking cancelled", f"{b.referenceNumber} was cancelled.", b.id)
+        db.commit()
+        background_tasks.add_task(send_push, event_id)
     return {"message": "Booking cancelled"}
 
 
@@ -429,7 +442,7 @@ def delete_booking(booking_id: str, admin: bool = Depends(require_admin), db: Se
 
 
 @router.post("/{booking_id}/screenshot")
-async def upload_booking_screenshot(booking_id: str, file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def upload_booking_screenshot(booking_id: str, background_tasks: BackgroundTasks, file: UploadFile = File(...), db: Session = Depends(get_db)):
     b = db.query(Booking).filter(Booking.id == booking_id).first()
     if not b:
         raise HTTPException(status_code=404, detail="Booking not found")
@@ -441,5 +454,7 @@ async def upload_booking_screenshot(booking_id: str, file: UploadFile = File(...
 
     b.screenshotPath = url
     b.updatedAt = datetime.now().isoformat()
+    event_id = add_event(db, "payment", "Payment proof submitted", f"{b.referenceNumber} has a payment screenshot for review.", b.id)
     db.commit()
+    background_tasks.add_task(send_push, event_id)
     return {"screenshotPath": url}

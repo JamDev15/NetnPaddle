@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
 import { api, imgUrl, clearAdminToken } from '../../utils/api'
+import AdminNotifications from '../../components/AdminNotifications'
 
 const STATUS = {
   pending:      { label: 'Pending Payment', cls: 'badge-pending' },
@@ -206,7 +207,11 @@ export default function AdminDashboard() {
     return true
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await api.adminPost('/auth/logout', {}) } catch {
+      toast.error('Could not sign out securely. Check your connection and try again.')
+      return
+    }
     clearAdminToken()
     navigate('/admin/login', { replace: true })
   }
@@ -330,9 +335,9 @@ export default function AdminDashboard() {
   ]
 
   return (
-    <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-100 overflow-hidden">
+    <div className="admin-shell flex h-screen supports-[height:100dvh]:h-[100dvh] bg-gray-100 overflow-hidden">
       {/* Sidebar */}
-      <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] shrink-0 bg-brand-navy flex flex-col overflow-y-auto transition-transform duration-300`}
+      <aside className={`${sidebarOpen ? 'translate-x-0 admin-sidebar-open' : '-translate-x-full'} admin-sidebar lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] shrink-0 bg-brand-navy flex flex-col overflow-y-auto transition-transform duration-300`}
         style={{ background: 'linear-gradient(160deg, #0f1c30 0%, #1B2A4A 100%)' }}>
         <div className="p-4 sm:p-6 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
@@ -376,7 +381,7 @@ export default function AdminDashboard() {
 
       {sidebarOpen && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+      <div className="admin-content flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {/* Header */}
         <header className="bg-white border-b border-gray-200 px-3 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -406,6 +411,7 @@ export default function AdminDashboard() {
               <span className={`w-2 h-2 rounded-full ${bookingsOpen ? 'bg-green-500' : 'bg-red-500'}`} />
               {bookingsOpen ? 'Play Open' : 'Play Closed'}
             </button>
+            <AdminNotifications />
             <button onClick={fetchBookings} className="p-3 sm:p-2 text-gray-400 hover:text-brand-pink hover:bg-pink-50 rounded-xl transition-colors" title="Refresh">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             </button>
@@ -418,7 +424,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] [overscroll-behavior-y:contain]">
+        <main className="admin-main flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] [overscroll-behavior-y:contain]">
 
           {/* ── DASHBOARD OVERVIEW ── */}
           {section === 'dashboard' && (
@@ -608,7 +614,7 @@ export default function AdminDashboard() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table role="table" className="block lg:table w-full lg:min-w-[880px] text-sm">
+                    <table role="table" className="admin-bookings-table block lg:table w-full lg:min-w-[880px] text-sm">
                       <thead className="hidden lg:table-header-group bg-gray-50 text-gray-500 uppercase text-xs">
                         <tr>
                           {['Reference', 'Customer', 'Court', 'Date & Time', 'Amount', 'Proof', 'Status', 'Actions'].map((h) => (
@@ -1093,8 +1099,8 @@ export default function AdminDashboard() {
 
       {/* Close Play Modal */}
       {closeModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))]" onClick={() => setCloseModalOpen(false)}>
-          <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-md shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[88dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-dialog fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 pb-[max(.5rem,env(safe-area-inset-bottom))]" onClick={() => setCloseModalOpen(false)}>
+          <div className="admin-dialog-panel bg-white rounded-2xl sm:rounded-3xl w-full max-w-md shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[88dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
             <div className="p-4 sm:p-6">
               <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mb-4">
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>

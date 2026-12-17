@@ -105,7 +105,7 @@ class BookingCreate(BaseModel):
     courtName: str
     date: str
     timeStart: str
-    duration: int = Field(ge=1, le=6)
+    duration: int = Field(ge=1, le=10)
     customerName: str
     customerPhone: str
     customerEmail: Optional[str] = ""
@@ -118,7 +118,7 @@ class MultiCourtSelection(BaseModel):
     courtIds: list[str] = Field(min_length=2, max_length=3)
     date: str
     timeStart: str
-    duration: int = Field(ge=1, le=6)
+    duration: int = Field(ge=1, le=10)
     checkoutId: uuid.UUID
 
 
@@ -137,7 +137,7 @@ class BookingUpdate(BaseModel):
     notes: Optional[str] = None
     date: Optional[str] = None
     timeStart: Optional[str] = None
-    duration: Optional[int] = Field(default=None, ge=1, le=6)
+    duration: Optional[int] = Field(default=None, ge=1, le=10)
     courtId: Optional[str] = None
     courtName: Optional[str] = None
 

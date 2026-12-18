@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../utils/api'
 
 const formatTime = (value) => new Date(value).toLocaleString('en-PH', {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
@@ -7,7 +7,81 @@ function asBytes(key) {
   return Uint8Array.from(raw, c => c.charCodeAt(0))
 }
 
+function initialSoundPreference() {
+  try { return localStorage.getItem('adminNotificationSound') !== 'off' } catch { return true }
+}
+
 export default function AdminNotifications() {
+  const [soundEnabled,setSoundEnabled]=useState(initialSoundPreference)
+  const [soundReady,setSoundReady]=useState(false)
+  const audioRef=useRef(null)
+  const soundRef=useRef(soundEnabled)
+  const seenRef=useRef(null)
+  const loadingRef=useRef(false)
+
+  const unlockSound=useCallback(async()=>{
+    if (!soundRef.current) return false
+    try {
+      const Audio=window.AudioContext || window.webkitAudioContext
+      if (!Audio) return false
+      if (!audioRef.current || audioRef.current.state==='closed') audioRef.current=new Audio()
+      if (audioRef.current.state==='suspended' || audioRef.current.state==='interrupted') await audioRef.current.resume()
+      const ready=audioRef.current.state==='running'
+      setSoundReady(ready)
+      return ready
+    } catch { setSoundReady(false); return false }
+  },[])
+
+  const playSound=useCallback(()=>{
+    const ctx=audioRef.current
+    if (!soundRef.current || !ctx || ctx.state!=='running') return false
+    try {
+      const start=ctx.currentTime
+      for (const [frequency,offset] of [[659.25,0],[880,0.16],[1046.5,0.32]]) {
+        const oscillator=ctx.createOscillator()
+        const gain=ctx.createGain()
+        oscillator.type='sine'
+        oscillator.frequency.value=frequency
+        gain.gain.setValueAtTime(0.001,start+offset)
+        gain.gain.exponentialRampToValueAtTime(0.16,start+offset+0.025)
+        gain.gain.exponentialRampToValueAtTime(0.001,start+offset+0.19)
+        oscillator.connect(gain)
+        gain.connect(ctx.destination)
+        oscillator.start(start+offset)
+        oscillator.stop(start+offset+0.20)
+      }
+      return true
+    } catch { return false }
+  },[])
+
+  useEffect(()=>{
+    const activate=()=>{ if (soundRef.current) unlockSound() }
+    window.addEventListener('pointerdown',activate)
+    window.addEventListener('keydown',activate)
+    return ()=>{
+      window.removeEventListener('pointerdown',activate)
+      window.removeEventListener('keydown',activate)
+      const ctx=audioRef.current
+      audioRef.current=null
+      if(ctx && ctx.state!=='closed') ctx.close().catch(()=>{})
+    }
+  },[unlockSound])
+
+  async function toggleSound(){
+    const next=!soundEnabled
+    soundRef.current=next
+    setSoundEnabled(next)
+    try { localStorage.setItem('adminNotificationSound',next?'on':'off') } catch {}
+    if (next) {
+      if (await unlockSound()) playSound()
+    }
+  }
+
+  async function testSound(){
+    if (!soundRef.current) return
+    if (await unlockSound()) playSound()
+  }
+
   const [open,setOpen]=useState(false)
   const [items,setItems]=useState([])
   const [unread,setUnread]=useState(0)
@@ -19,16 +93,25 @@ export default function AdminNotifications() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
   const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
   const load=useCallback(async()=>{
+    if (loadingRef.current) return
+    loadingRef.current=true
     try {
       const result=await api.adminGet('/notifications/')
-      setItems(result.notifications || [])
+      const notifications=result.notifications || []
+      const seen=seenRef.current
+      if (seen && notifications.some(item=>!item.readAt && !seen.has(item.id)) && document.visibilityState==='visible') {
+        playSound()
+      }
+      seenRef.current=new Set(notifications.map(item=>item.id))
+      setItems(notifications)
       setUnread(result.unread || 0)
       setLoaded(true)
     } catch { setLoaded(false) }
-  },[])
+    finally { loadingRef.current=false }
+  },[playSound])
   useEffect(()=>{
     load()
-    const interval=setInterval(load,15000)
+    const interval=setInterval(load,10000)
     const focus=()=>load()
     window.addEventListener('focus',focus)
     return ()=>{clearInterval(interval);window.removeEventListener('focus',focus)}
@@ -96,6 +179,16 @@ export default function AdminNotifications() {
             {enabled && <button onClick={sendTest} disabled={busy} className="bg-gray-100 text-brand-navy rounded-lg px-4 py-3 font-semibold text-sm">Send test alert</button>}
           </div>
           {status&&<p role="status" className="text-xs text-gray-600 mt-2 break-words">{status}</p>}
+        </div>
+        <div className="p-4 border-b flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-brand-navy text-sm">Dashboard alert sound</p>
+            <p className="text-xs text-gray-500 mt-1">{soundEnabled?(soundReady?'On — plays for new alerts while this page is open.':'On — tap Test sound to activate audio on this device.'):'Off — new alerts will be silent on this dashboard.'}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={toggleSound} aria-pressed={soundEnabled} className="bg-gray-100 text-brand-navy rounded-lg px-4 py-3 font-semibold text-sm">{soundEnabled?'Sound on':'Sound off'}</button>
+            <button onClick={testSound} disabled={!soundEnabled} className="bg-gray-100 text-brand-navy rounded-lg px-4 py-3 font-semibold text-sm disabled:opacity-50">Test sound</button>
+          </div>
         </div>
         <div className="p-4 flex justify-end"><button onClick={readAll} disabled={!unread} className="text-brand-pink text-sm font-semibold disabled:opacity-40">Mark all as read</button></div>
         {!loaded ? <p className="p-6 text-center text-gray-500 text-sm">Notifications unavailable. Please try again.</p> : !items.length ? <p className="p-6 text-center text-gray-500 text-sm">No notifications yet.</p> :
